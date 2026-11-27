@@ -1,0 +1,6 @@
+{
+  "name": "Study Workspace",
+  "description": "Ambiente pessoal de aprendizagem e gestão de conhecimento com cadernos estruturados, biblioteca de fontes, estudo ativo FSRS e assistente de IA contextual.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

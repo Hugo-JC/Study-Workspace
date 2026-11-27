@@ -1,0 +1,344 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import {
+  Check,
+  Database,
+  Download,
+  FileDown,
+  Shield,
+  Trash2,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
+import { isSupabaseConfigured } from '@/lib/supabase/config';
+import { useWorkspaceStore } from '@/stores/workspace-store';
+import type { ContextMode, ThemePreference } from '@/types/workspace';
+
+export default function SettingsPage() {
+  const data = useWorkspaceStore((s) => s.data);
+  const updateProfile = useWorkspaceStore((s) => s.updateProfile);
+  const updateSettings = useWorkspaceStore((s) => s.updateSettings);
+  const exportAllJson = useWorkspaceStore((s) => s.exportAllJson);
+  const exportAllNotesMarkdown = useWorkspaceStore((s) => s.exportAllNotesMarkdown);
+  const resetWorkspace = useWorkspaceStore((s) => s.resetWorkspace);
+
+  const [draftName, setDraftName] = useState<string | null>(null);
+  const nameInput = draftName ?? data.profile.display_name;
+  const [savedBanner, setSavedBanner] = useState(false);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+  const [health, setHealth] = useState<{
+    geminiConfigured?: boolean;
+    supabaseConfigured?: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    fetch('/api/health')
+      .then((r) => r.json())
+      .then((j) => setHealth(j))
+      .catch(() => setHealth(null));
+  }, []);
+
+  const handleSaveProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    updateProfile(nameInput);
+    setDraftName(null);
+    setSavedBanner(true);
+    setTimeout(() => setSavedBanner(false), 1800);
+  };
+
+  const triggerDownload = (content: string, filename: string, mime: string) => {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-7 pb-12">
+      <div className="space-y-1">
+        <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          Definições
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Gere o teu perfil, tema, preferências do assistente, exportação e privacidade.
+        </p>
+      </div>
+
+      {/* Profile */}
+      <section className="surface-card rounded-2xl p-6 space-y-4">
+        <h2 className="font-heading text-sm font-semibold text-foreground">
+          Perfil
+        </h2>
+        <form onSubmit={handleSaveProfile} className="flex flex-wrap items-end gap-3">
+          <div className="min-w-[220px] flex-1 space-y-1.5">
+            <label
+              htmlFor="settings-name"
+              className="block text-xs font-medium text-muted-foreground"
+            >
+              Nome de exibição
+            </label>
+            <Input
+              id="settings-name"
+              type="text"
+              value={nameInput}
+              onChange={(e) => setDraftName(e.target.value)}
+            />
+          </div>
+          <Button type="submit">
+            {savedBanner && <Check className="h-4 w-4" />}
+            <span>{savedBanner ? 'Guardado' : 'Guardar perfil'}</span>
+          </Button>
+        </form>
+      </section>
+
+      {/* Appearance & Language */}
+      <section className="surface-card rounded-2xl p-6 space-y-5">
+        <h2 className="font-heading text-sm font-semibold text-foreground">
+          Aparência e idioma
+        </h2>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <label
+              htmlFor="settings-theme"
+              className="block text-xs font-medium text-muted-foreground"
+            >
+              Tema da interface
+            </label>
+            <select
+              id="settings-theme"
+              value={data.settings.theme}
+              onChange={(e) =>
+                updateSettings({ theme: e.target.value as ThemePreference })
+              }
+              className="h-10 w-full rounded-xl border border-input bg-surface-elevated/60 px-3.5 text-sm text-foreground focus:outline-none"
+            >
+              <option value="dark">Escuro (Predefinido)</option>
+              <option value="light">Claro</option>
+              <option value="system">Seguir sistema</option>
+            </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="settings-locale"
+              className="block text-xs font-medium text-muted-foreground"
+            >
+              Idioma da interface
+            </label>
+            <select
+              id="settings-locale"
+              value={data.settings.locale}
+              onChange={(e) =>
+                updateSettings({ locale: e.target.value as 'pt' | 'en' })
+              }
+              className="h-10 w-full rounded-xl border border-input bg-surface-elevated/60 px-3.5 text-sm text-foreground focus:outline-none"
+            >
+              <option value="pt">Português</option>
+              <option value="en">English (estrutura preparada)</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      {/* AI & Study Preferences */}
+      <section className="surface-card rounded-2xl p-6 space-y-5">
+        <h2 className="font-heading text-sm font-semibold text-foreground">
+          Preferências de IA e revisão
+        </h2>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <label
+              htmlFor="settings-ai-mode"
+              className="block text-xs font-medium text-muted-foreground"
+            >
+              Modo de contexto inicial
+            </label>
+            <select
+              id="settings-ai-mode"
+              value={data.settings.defaultContextMode}
+              onChange={(e) =>
+                updateSettings({
+                  defaultContextMode: e.target.value as ContextMode,
+                })
+              }
+              className="h-10 w-full rounded-xl border border-input bg-surface-elevated/60 px-3.5 text-sm text-foreground focus:outline-none"
+            >
+              <option value="general">Geral</option>
+              <option value="page">Esta página</option>
+              <option value="notebook">Caderno</option>
+              <option value="selected_sources">Fontes selecionadas</option>
+            </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="settings-daily-goal"
+              className="block text-xs font-medium text-muted-foreground"
+            >
+              Meta diária de revisões
+            </label>
+            <Input
+              id="settings-daily-goal"
+              type="number"
+              min={5}
+              max={200}
+              value={data.settings.dailyReviewGoal}
+              onChange={(e) =>
+                updateSettings({
+                  dailyReviewGoal: Math.max(5, Number(e.target.value) || 20),
+                })
+              }
+              className="tabular-nums"
+            />
+          </div>
+        </div>
+
+        <label className="flex cursor-pointer items-center gap-3 text-xs text-foreground">
+          <Switch
+            checked={data.settings.confirmAIDrafts}
+            onCheckedChange={(checked) =>
+              updateSettings({ confirmAIDrafts: checked })
+            }
+          />
+          <span>
+            Exigir confirmação manual antes de guardar rascunhos de notas, flashcards ou quizzes gerados por IA
+          </span>
+        </label>
+      </section>
+
+      {/* Export & Data Ownership */}
+      <section className="surface-card rounded-2xl p-6 space-y-4">
+        <h2 className="font-heading text-sm font-semibold text-foreground">
+          Exportar e gerir dados
+        </h2>
+        <p className="text-xs text-muted-foreground">
+          As tuas notas e revisões pertencem-te. Podes exportar tudo a qualquer momento.
+        </p>
+
+        <div className="flex flex-wrap gap-2.5">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() =>
+              triggerDownload(
+                exportAllNotesMarkdown(),
+                'study-workspace-notas.md',
+                'text/markdown;charset=utf-8'
+              )
+            }
+          >
+            <FileDown className="h-4 w-4 text-accent-teal" />
+            <span>Exportar notas (.md)</span>
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() =>
+              triggerDownload(
+                exportAllJson(),
+                'study-workspace-backup.json',
+                'application/json;charset=utf-8'
+              )
+            }
+          >
+            <Download className="h-4 w-4 text-accent-teal" />
+            <span>Exportar backup (.json)</span>
+          </Button>
+
+          <Button
+            type="button"
+            variant="destructive"
+            onClick={() => setConfirmResetOpen(true)}
+          >
+            <Trash2 className="h-4 w-4" />
+            <span>Limpar e repor dados</span>
+          </Button>
+        </div>
+
+        {confirmResetOpen && (
+          <div className="rounded-xl bg-danger/10 p-4 space-y-3">
+            <p className="text-xs font-medium text-danger">
+              Tens a certeza? Esta ação apaga as tuas alterações locais e repõe o workspace inicial.
+            </p>
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="destructive"
+                onClick={() => {
+                  resetWorkspace();
+                  setConfirmResetOpen(false);
+                }}
+              >
+                Confirmar reposição
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setConfirmResetOpen(false)}
+              >
+                Cancelar
+              </Button>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* Privacy & Infrastructure */}
+      <section className="surface-card rounded-2xl p-6 space-y-4 text-xs text-muted-foreground">
+        <div className="flex items-center gap-2 font-heading text-sm font-semibold text-foreground">
+          <Shield className="h-4 w-4 text-accent-teal" aria-hidden="true" />
+          <span>Privacidade, armazenamento e créditos</span>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="flex items-center gap-3 rounded-xl bg-surface-elevated/70 p-3.5">
+            <Database className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <div>
+              <p className="font-medium text-foreground">Armazenamento</p>
+              <p>
+                {isSupabaseConfigured()
+                  ? 'Supabase Cloud configurado'
+                  : 'Modo Local persistente (browser)'}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 rounded-xl bg-surface-elevated/70 p-3.5">
+            <Shield className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <div>
+              <p className="font-medium text-foreground">Serviço de IA</p>
+              <p>
+                {health?.geminiConfigured
+                  ? 'Gemini server-side ativo'
+                  : 'A verificar configuração do servidor'}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <p className="leading-relaxed">
+          Conta &amp; Autenticação:{' '}
+          <Link href="/login" className="text-accent-teal hover:underline">
+            Abrir ecrã de login Supabase
+          </Link>
+          .
+        </p>
+
+        <p className="leading-relaxed">
+          Atribuição open source: construído com Next.js, TipTap, TS-FSRS, Lucide Icons, Recharts, Supabase SSR e Shadcn UI. Consulta{' '}
+          <code className="font-mono">THIRD_PARTY_NOTICES.md</code> para licenças completas.
+        </p>
+      </section>
+    </div>
+  );
+}
