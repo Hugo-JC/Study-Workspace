@@ -14,7 +14,7 @@ export function StudyTimerBar() {
   const finishStudySession = useWorkspaceStore((s) => s.finishStudySession);
 
   const [selectedNotebookId, setSelectedNotebookId] = useState<string>('');
-  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [nowMs, setNowMs] = useState<number>(0);
   const [lastSummary, setLastSummary] = useState<string | null>(null);
 
   useEffect(() => {
@@ -30,9 +30,10 @@ export function StudyTimerBar() {
   const elapsedSeconds = (() => {
     if (!activeTimer) return 0;
     if (activeTimer.status === 'paused') return activeTimer.accumulatedSeconds;
+    const referenceMs = nowMs || activeTimer.startedAtMs;
     return (
       activeTimer.accumulatedSeconds +
-      Math.max(0, Math.floor((nowMs - activeTimer.startedAtMs) / 1000))
+      Math.max(0, Math.floor((referenceMs - activeTimer.startedAtMs) / 1000))
     );
   })();
 

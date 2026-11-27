@@ -41,6 +41,7 @@ export interface Notebook {
   description: string;
   icon: string;
   color: string;
+  cover?: string | null;
   is_favorite: boolean;
   archived_at: string | null;
   created_at: string;
@@ -65,12 +66,19 @@ export interface TipTapNode {
   text?: string;
 }
 
+export type PageFontStyle = 'sans' | 'serif' | 'mono';
+export type PageReadingWidth = 'comfortable' | 'wide';
+
 export interface Page {
   id: string;
   notebook_id: string;
   folder_id: string | null;
   parent_page_id: string | null;
   title: string;
+  icon?: string | null;
+  cover?: string | null;
+  font_style?: PageFontStyle;
+  reading_width?: PageReadingWidth;
   content_json: TipTapNode;
   content_text: string;
   learning_status: LearningStatus;
@@ -153,6 +161,7 @@ export type AgentToolName =
   | 'create_page'
   | 'edit_page'
   | 'delete_page'
+  | 'add_flashcard'
   | 'create_flashcard_deck'
   | 'delete_flashcard_deck'
   | 'create_quiz'

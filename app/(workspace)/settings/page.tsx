@@ -1,12 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
+  AlertTriangle,
   Check,
   Database,
   Download,
   FileDown,
+  Gauge,
   Shield,
   Trash2,
 } from 'lucide-react';
@@ -31,15 +33,44 @@ export default function SettingsPage() {
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [health, setHealth] = useState<{
     geminiConfigured?: boolean;
+    aiModel?: string;
+    aiQuota?: {
+      used: number;
+      limit: number;
+      remaining: number;
+      exceeded: boolean;
+      date: string;
+    };
     supabaseConfigured?: boolean;
   } | null>(null);
 
-  useEffect(() => {
-    fetch('/api/health')
-      .then((r) => r.json())
-      .then((j) => setHealth(j))
+  const loadHealth = useCallback(() => {
+    fetch('/api/health', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (j) setHealth(j);
+      })
       .catch(() => setHealth(null));
   }, []);
+
+  useEffect(() => {
+    loadHealth();
+    const onFocus = () => loadHealth();
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') loadHealth();
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [loadHealth]);
+
+  const aiQuota = health?.aiQuota;
+  const quotaPercent = aiQuota
+    ? Math.min(100, Math.round((aiQuota.used / Math.max(1, aiQuota.limit)) * 100))
+    : 0;
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
@@ -212,6 +243,59 @@ export default function SettingsPage() {
             Exigir confirmação manual antes de guardar rascunhos de notas, flashcards ou quizzes gerados por IA
           </span>
         </label>
+
+        {/* Daily AI Request Quota Bar */}
+        <div className="rounded-xl bg-surface-elevated/70 p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-medium text-foreground">
+              <Gauge className="h-4 w-4 text-accent-teal" aria-hidden="true" />
+              <span>Limite diário de pedidos de IA</span>
+            </div>
+            <span className="text-xs font-medium tabular-nums text-muted-foreground">
+              {aiQuota
+                ? `${aiQuota.used} / ${aiQuota.limit} hoje (${aiQuota.remaining} restantes)`
+                : 'A carregar utilização...'}
+            </span>
+          </div>
+
+          <div
+            role="progressbar"
+            aria-label="Utilização diária de pedidos de IA"
+            aria-valuemin={0}
+            aria-valuemax={aiQuota?.limit ?? 60}
+            aria-valuenow={aiQuota?.used ?? 0}
+            className="h-2.5 w-full overflow-hidden rounded-full bg-surface"
+          >
+            <div
+              className={`h-full transition-all duration-300 ${
+                aiQuota?.exceeded
+                  ? 'bg-danger'
+                  : quotaPercent >= 80
+                    ? 'bg-warning'
+                    : 'bg-accent-teal'
+              }`}
+              style={{ width: `${quotaPercent}%` }}
+            />
+          </div>
+
+          {aiQuota?.exceeded ? (
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 rounded-xl bg-danger/10 px-3.5 py-2.5 text-xs text-danger"
+            >
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                Limite diário de pedidos de IA atingido ({aiQuota.used}/{aiQuota.limit}). O limite renova automaticamente no dia seguinte (UTC). Podes continuar a usar cadernos, notas, biblioteca e flashcards normalmente.
+              </span>
+            </div>
+          ) : (
+            <p className="text-[11px] text-muted-foreground">
+              {health && !health.geminiConfigured
+                ? 'A chave GEMINI_API_KEY ainda não está configurada nas Secrets do servidor (Settings > Secrets). O assistente permanece inativo até ser configurada.'
+                : 'Cada conversa com o assistente, ação de IA no editor ou geração de flashcards/quizzes conta como 1 pedido.'}
+            </p>
+          )}
+        </div>
       </section>
 
       {/* Export & Data Ownership */}
@@ -318,9 +402,11 @@ export default function SettingsPage() {
             <div>
               <p className="font-medium text-foreground">Serviço de IA</p>
               <p>
-                {health?.geminiConfigured
-                  ? 'Gemini server-side ativo'
-                  : 'A verificar configuração do servidor'}
+                {health === null
+                  ? 'A verificar configuração do servidor...'
+                  : health.geminiConfigured
+                    ? `Gemini server-side ativo (${health.aiModel || 'gemini'})`
+                    : 'Chave GEMINI_API_KEY não configurada no servidor (Settings > Secrets)'}
               </p>
             </div>
           </div>

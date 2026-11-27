@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { BookOpen, FileText, Layers } from 'lucide-react';
+import { NotebookIconBadge } from '@/components/shared/MascotLogo';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -21,6 +22,12 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  COVER_PRESETS,
+  NOTEBOOK_COLOR_SWATCHES,
+  NOTEBOOK_LUCIDE_ICONS,
+  PAGE_EMOJI_ICONS,
+} from '@/lib/customization/presets';
 import { useUIStore } from '@/stores/ui-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
@@ -44,6 +51,9 @@ export function QuickCreateModal() {
   const [tab, setTab] = useState<CreateTab>('notebook');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [color, setColor] = useState('#2DD4BF');
+  const [icon, setIcon] = useState('BookOpen');
+  const [cover, setCover] = useState<string | null>('ocean-mist');
   const [selectedNotebookId, setSelectedNotebookId] = useState<string>('');
   const [error, setError] = useState('');
 
@@ -59,7 +69,13 @@ export function QuickCreateModal() {
     }
 
     if (tab === 'notebook') {
-      const nb = createNotebook({ title, description });
+      const nb = createNotebook({
+        title,
+        description,
+        color,
+        icon,
+        cover,
+      });
       setTitle('');
       setDescription('');
       setOpen(false);
@@ -95,11 +111,11 @@ export function QuickCreateModal() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="p-6 sm:max-w-md">
+      <DialogContent className="p-6 sm:max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Criar no workspace</DialogTitle>
           <DialogDescription>
-            Adiciona um caderno, página de notas ou deck de flashcards.
+            Adiciona um caderno personalizado, página de notas ou deck de flashcards.
           </DialogDescription>
         </DialogHeader>
 
@@ -191,6 +207,87 @@ export function QuickCreateModal() {
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Breve resumo do conteúdo..."
               />
+            </div>
+          )}
+
+          {tab === 'notebook' && (
+            <div className="space-y-3 rounded-xl border border-border bg-surface-elevated/40 p-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-muted-foreground">
+                  Cor & ícone
+                </span>
+                <div className="flex items-center gap-1.5">
+                  {NOTEBOOK_COLOR_SWATCHES.slice(0, 6).map((sw) => (
+                    <button
+                      key={sw.value}
+                      type="button"
+                      onClick={() => setColor(sw.value)}
+                      aria-label={sw.label}
+                      className={`h-5 w-5 rounded-full border transition-transform ${
+                        color === sw.value
+                          ? 'scale-110 border-foreground'
+                          : 'border-border'
+                      }`}
+                      style={{ backgroundColor: sw.value }}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-8 gap-1">
+                {NOTEBOOK_LUCIDE_ICONS.slice(0, 5).map((ic) => (
+                  <button
+                    key={ic}
+                    type="button"
+                    onClick={() => setIcon(ic)}
+                    aria-label={`Ícone ${ic}`}
+                    className={`flex h-8 items-center justify-center rounded-lg border ${
+                      icon === ic
+                        ? 'border-accent-teal bg-accent/40'
+                        : 'border-border hover:bg-surface-hover'
+                    }`}
+                  >
+                    <NotebookIconBadge icon={ic} color={color} size="xs" />
+                  </button>
+                ))}
+                {PAGE_EMOJI_ICONS.slice(0, 3).map((em) => (
+                  <button
+                    key={em}
+                    type="button"
+                    onClick={() => setIcon(em)}
+                    className={`flex h-8 items-center justify-center rounded-lg border text-sm ${
+                      icon === em
+                        ? 'border-accent-teal bg-accent/40'
+                        : 'border-border hover:bg-surface-hover'
+                    }`}
+                  >
+                    {em}
+                  </button>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-3 gap-1.5">
+                {COVER_PRESETS.slice(0, 3).map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => setCover(cover === preset.id ? null : preset.id)}
+                    className={`overflow-hidden rounded-lg border text-left ${
+                      cover === preset.id
+                        ? 'border-accent-teal ring-1 ring-accent-teal/40'
+                        : 'border-border'
+                    }`}
+                  >
+                    <div
+                      className="h-5 w-full"
+                      style={{ background: preset.gradient }}
+                    />
+                    <span className="block truncate px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                      {preset.label}
+                    </span>
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 

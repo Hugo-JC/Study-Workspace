@@ -1,39 +1,194 @@
 "use client"
 
 import * as React from "react"
-import { Dialog as SheetPrimitive } from "@base-ui/react/dialog"
+import { createPortal } from "react-dom"
+import { XIcon } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
-import { Button } from "@/components/ui/button"
-import { XIcon } from "lucide-react"
-
-function Sheet({ ...props }: SheetPrimitive.Root.Props) {
-  return <SheetPrimitive.Root data-slot="sheet" {...props} />
+interface SheetContextValue {
+  open: boolean
+  setOpen: (open: boolean) => void
+  titleId: string
+  descriptionId: string
+  hasDescription: boolean
+  setHasDescription: (has: boolean) => void
 }
 
-function SheetTrigger({ ...props }: SheetPrimitive.Trigger.Props) {
-  return <SheetPrimitive.Trigger data-slot="sheet-trigger" {...props} />
+const SheetContext = React.createContext<SheetContextValue | null>(null)
+
+function useSheetContext(component: string) {
+  const ctx = React.useContext(SheetContext)
+  if (!ctx) {
+    throw new Error(`${component} must be used within <Sheet>`)
+  }
+  return ctx
 }
 
-function SheetClose({ ...props }: SheetPrimitive.Close.Props) {
-  return <SheetPrimitive.Close data-slot="sheet-close" {...props} />
+interface SheetProps {
+  open?: boolean
+  defaultOpen?: boolean
+  onOpenChange?: (open: boolean) => void
+  children?: React.ReactNode
 }
 
-function SheetPortal({ ...props }: SheetPrimitive.Portal.Props) {
-  return <SheetPrimitive.Portal data-slot="sheet-portal" {...props} />
+function Sheet({
+  open: openProp,
+  defaultOpen = false,
+  onOpenChange,
+  children,
+}: SheetProps) {
+  const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen)
+  const [hasDescription, setHasDescription] = React.useState(false)
+  const isControlled = openProp !== undefined
+  const open = isControlled ? openProp : uncontrolledOpen
+  const titleId = React.useId()
+  const descriptionId = React.useId()
+
+  const setOpen = React.useCallback(
+    (next: boolean) => {
+      if (!isControlled) {
+        setUncontrolledOpen(next)
+      }
+      onOpenChange?.(next)
+    },
+    [isControlled, onOpenChange]
+  )
+
+  const value = React.useMemo<SheetContextValue>(
+    () => ({
+      open,
+      setOpen,
+      titleId,
+      descriptionId,
+      hasDescription,
+      setHasDescription,
+    }),
+    [open, setOpen, titleId, descriptionId, hasDescription]
+  )
+
+  return <SheetContext.Provider value={value}>{children}</SheetContext.Provider>
 }
 
-function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
+type RenderableTriggerProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  render?: React.ReactElement<Record<string, unknown>>
+}
+
+function SheetTrigger({
+  render,
+  onClick,
+  children,
+  ...props
+}: RenderableTriggerProps) {
+  const { setOpen } = useSheetContext("SheetTrigger")
+
+  const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    onClick?.(e)
+    if (!e.defaultPrevented) {
+      setOpen(true)
+    }
+  }
+
+  if (render && React.isValidElement(render)) {
+    const existingOnClick = render.props.onClick as
+      | ((e: React.MouseEvent<HTMLButtonElement>) => void)
+      | undefined
+    return React.cloneElement(render, {
+      ...props,
+      "data-slot": "sheet-trigger",
+      onClick: (e: React.MouseEvent<HTMLButtonElement>) => {
+        existingOnClick?.(e)
+        handleClick(e)
+      },
+      children: render.props.children ?? children,
+    })
+  }
+
   return (
-    <SheetPrimitive.Backdrop
+    <button
+      type="button"
+      data-slot="sheet-trigger"
+      onClick={handleClick}
+      {...props}
+    >
+      {children}
+    </button>
+  )
+}
+
+function SheetClose({
+  render,
+  onClick,
+  children,
+  ...props
+}: RenderableTriggerProps) {
+  const { setOpen } = useSheetContext("SheetClose")
+
+  const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    onClick?.(e)
+    if (!e.defaultPrevented) {
+      setOpen(false)
+    }
+  }
+
+  if (render && React.isValidElement(render)) {
+    const existingOnClick = render.props.onClick as
+      | ((e: React.MouseEvent<HTMLButtonElement>) => void)
+      | undefined
+    return React.cloneElement(render, {
+      ...props,
+      "data-slot": "sheet-close",
+      onClick: (e: React.MouseEvent<HTMLButtonElement>) => {
+        existingOnClick?.(e)
+        handleClick(e)
+      },
+      children: render.props.children ?? children,
+    })
+  }
+
+  return (
+    <button
+      type="button"
+      data-slot="sheet-close"
+      onClick={handleClick}
+      {...props}
+    >
+      {children}
+    </button>
+  )
+}
+
+function SheetPortal({ children }: { children?: React.ReactNode }) {
+  const { open } = useSheetContext("SheetPortal")
+  if (!open || typeof document === "undefined") {
+    return null
+  }
+  return createPortal(children, document.body)
+}
+
+function SheetOverlay({
+  className,
+  ...props
+}: React.ComponentProps<"div">) {
+  return (
+    <div
       data-slot="sheet-overlay"
+      aria-hidden="true"
       className={cn(
-        "fixed inset-0 z-50 bg-black/45 transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0 supports-backdrop-filter:backdrop-blur-xs",
+        "fixed inset-0 z-50 bg-black/45 transition-opacity duration-200 supports-backdrop-filter:backdrop-blur-xs animate-in fade-in-0",
         className
       )}
       {...props}
     />
   )
+}
+
+function getResponsiveVisibilityClasses(className?: string): string {
+  if (!className) return ""
+  return className
+    .split(/\s+/)
+    .filter((token) => /^(sm|md|lg|xl|2xl)?:?hidden$/.test(token))
+    .join(" ")
 }
 
 function SheetContent({
@@ -42,39 +197,118 @@ function SheetContent({
   side = "right",
   showCloseButton = true,
   ...props
-}: SheetPrimitive.Popup.Props & {
+}: React.ComponentProps<"div"> & {
   side?: "top" | "right" | "bottom" | "left"
   showCloseButton?: boolean
 }) {
+  const { open, setOpen, titleId, descriptionId, hasDescription } =
+    useSheetContext("SheetContent")
+  const containerRef = React.useRef<HTMLDivElement | null>(null)
+  const popupRef = React.useRef<HTMLDivElement | null>(null)
+  const backdropPressedRef = React.useRef(false)
+  const visibilityClasses = getResponsiveVisibilityClasses(className)
+
+  React.useEffect(() => {
+    if (!open) return
+
+    const container = containerRef.current
+    const isVisible =
+      container !== null &&
+      window.getComputedStyle(container).display !== "none"
+
+    if (!isVisible) return
+
+    const previousOverflow = document.body.style.overflow
+    const previousFocused =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null
+
+    document.body.style.overflow = "hidden"
+
+    const focusTimer = window.setTimeout(() => {
+      const popup = popupRef.current
+      if (popup && !popup.contains(document.activeElement)) {
+        popup.focus()
+      }
+    }, 0)
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented) {
+        e.preventDefault()
+        setOpen(false)
+      }
+    }
+
+    window.addEventListener("keydown", onKeyDown)
+    return () => {
+      window.clearTimeout(focusTimer)
+      window.removeEventListener("keydown", onKeyDown)
+      document.body.style.overflow = previousOverflow
+      if (previousFocused && previousFocused.isConnected) {
+        previousFocused.focus()
+      }
+    }
+  }, [open, setOpen])
+
+  const sideClasses: Record<"top" | "right" | "bottom" | "left", string> = {
+    bottom:
+      "inset-x-0 bottom-0 h-auto slide-in-from-bottom-10",
+    left:
+      "inset-y-0 left-0 h-full w-[85vw] max-w-[300px] slide-in-from-left-10",
+    right:
+      "inset-y-0 right-0 h-full w-full max-w-[420px] slide-in-from-right-10",
+    top:
+      "inset-x-0 top-0 h-auto slide-in-from-top-10",
+  }
+
   return (
     <SheetPortal>
-      <SheetOverlay />
-      <SheetPrimitive.Popup
-        data-slot="sheet-content"
-        data-side={side}
-        className={cn(
-          "surface-float fixed z-50 flex flex-col bg-popover bg-clip-padding text-sm text-popover-foreground transition duration-200 ease-out data-ending-style:opacity-0 data-starting-style:opacity-0 data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:h-auto data-[side=bottom]:data-ending-style:translate-y-[2.5rem] data-[side=bottom]:data-starting-style:translate-y-[2.5rem] data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:h-full data-[side=left]:w-[85vw] data-[side=left]:max-w-[300px] data-[side=left]:data-ending-style:translate-x-[-2.5rem] data-[side=left]:data-starting-style:translate-x-[-2.5rem] data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:h-full data-[side=right]:w-full data-[side=right]:max-w-[420px] data-[side=right]:data-ending-style:translate-x-[2.5rem] data-[side=right]:data-starting-style:translate-x-[2.5rem] data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=top]:data-ending-style:translate-y-[-2.5rem] data-[side=top]:data-starting-style:translate-y-[-2.5rem]",
-          className
-        )}
-        {...props}
-      >
-        {children}
-        {showCloseButton && (
-          <SheetPrimitive.Close
-            data-slot="sheet-close"
-            render={
-              <Button
-                variant="ghost"
-                className="absolute top-3.5 right-3.5"
-                size="icon-sm"
-              />
+      <div ref={containerRef} className={visibilityClasses || undefined}>
+        <SheetOverlay
+          onMouseDown={(e) => {
+            backdropPressedRef.current = e.target === e.currentTarget
+          }}
+          onClick={(e) => {
+            if (backdropPressedRef.current && e.target === e.currentTarget) {
+              setOpen(false)
             }
-          >
-            <XIcon />
-            <span className="sr-only">Fechar</span>
-          </SheetPrimitive.Close>
-        )}
-      </SheetPrimitive.Popup>
+            backdropPressedRef.current = false
+          }}
+        />
+        <div
+          ref={popupRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={titleId}
+          aria-describedby={hasDescription ? descriptionId : undefined}
+          tabIndex={-1}
+          data-slot="sheet-content"
+          data-side={side}
+          className={cn(
+            "surface-float fixed z-50 flex flex-col bg-popover bg-clip-padding text-sm text-popover-foreground outline-none transition duration-200 ease-out animate-in fade-in-0",
+            sideClasses[side],
+            className
+          )}
+          {...props}
+        >
+          {children}
+          {showCloseButton && (
+            <SheetClose
+              render={
+                <Button
+                  variant="ghost"
+                  className="absolute top-3.5 right-3.5"
+                  size="icon-sm"
+                />
+              }
+            >
+              <XIcon />
+              <span className="sr-only">Fechar</span>
+            </SheetClose>
+          )}
+        </div>
+      </div>
     </SheetPortal>
   )
 }
@@ -99,9 +333,11 @@ function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-function SheetTitle({ className, ...props }: SheetPrimitive.Title.Props) {
+function SheetTitle({ className, ...props }: React.ComponentProps<"h2">) {
+  const { titleId } = useSheetContext("SheetTitle")
   return (
-    <SheetPrimitive.Title
+    <h2
+      id={titleId}
       data-slot="sheet-title"
       className={cn(
         "font-heading text-base font-semibold text-foreground",
@@ -115,9 +351,18 @@ function SheetTitle({ className, ...props }: SheetPrimitive.Title.Props) {
 function SheetDescription({
   className,
   ...props
-}: SheetPrimitive.Description.Props) {
+}: React.ComponentProps<"p">) {
+  const { descriptionId, setHasDescription } =
+    useSheetContext("SheetDescription")
+
+  React.useEffect(() => {
+    setHasDescription(true)
+    return () => setHasDescription(false)
+  }, [setHasDescription])
+
   return (
-    <SheetPrimitive.Description
+    <p
+      id={descriptionId}
       data-slot="sheet-description"
       className={cn("text-sm text-muted-foreground", className)}
       {...props}

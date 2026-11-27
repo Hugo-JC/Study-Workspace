@@ -98,3 +98,116 @@ test('executeServerReadTool reads page content and notebook details from manifes
   assert.ok(Array.isArray(nbRes.pages));
   assert.ok(nbRes.pages.length >= 2);
 });
+
+test('action-definitions validates all executable actions and multi-step plans', async () => {
+  const {
+    parseMultiStepAgentPlan,
+    validateAgentToolArgs,
+  } = await import('../../features/assistant/action-definitions');
+
+  const multiPlan = parseMultiStepAgentPlan({
+    actions: [
+      {
+        action: 'createNotebook',
+        args: { tempRef: 'nb_1', title: 'Física Quântica', description: 'Introdução' },
+      },
+      {
+        action: 'createPage',
+        args: {
+          notebookRef: 'nb_1',
+          title: 'Dualidade Onda-Partícula',
+          contentMarkdown: '# Dualidade\n\nExperiência da dupla fenda.',
+        },
+      },
+      {
+        action: 'addFlashcard',
+        args: {
+          notebookRef: 'nb_1',
+          front: 'O que mede a constante de Planck?',
+          back: 'A relação entre energia de um fotão e frequência.',
+        },
+      },
+      {
+        action: 'createQuiz',
+        args: {
+          notebookRef: 'nb_1',
+          title: 'Quiz Quântica',
+          questions: [
+            {
+              question_type: 'true_false',
+              prompt: 'A luz apresenta comportamento corpuscular e ondulatório.',
+              options: ['Verdadeiro', 'Falso'],
+              answer_key: 'Verdadeiro',
+              explanation: 'Propriedade fundamental da mecânica quântica.',
+            },
+          ],
+        },
+      },
+      {
+        action: 'navigate',
+        args: { destination: 'notebook', targetRef: 'nb_1', autoNavigate: false },
+      },
+    ],
+  });
+
+  assert.ok(multiPlan);
+  assert.equal(multiPlan.actions.length, 5);
+  assert.equal(multiPlan.actions[0].tool, 'create_notebook');
+  assert.equal(multiPlan.actions[2].tool, 'add_flashcard');
+  assert.equal(multiPlan.actions[3].tool, 'create_quiz');
+  assert.equal(multiPlan.actions[4].tool, 'navigate_to_view');
+
+  const editNb = validateAgentToolArgs('editNotebook', {
+    notebookRef: 'nb-cyber-01',
+    title: 'Cibersegurança Avançada',
+  });
+  assert.ok(editNb);
+  assert.equal(editNb.tool, 'update_notebook');
+  assert.equal(editNb.data.notebookId, 'nb-cyber-01');
+
+  const seed = createSeedWorkspace();
+  const manifest = buildWorkspaceManifest(seed);
+  const addCardAction = validateToolCallToPlannedAction(
+    'add_flashcard',
+    {
+      notebookRef: 'nb-cyber-01',
+      front: 'O que é a Tríade CIA?',
+      back: 'Confidencialidade, Integridade e Disponibilidade.',
+    },
+    manifest
+  );
+  assert.ok(addCardAction);
+  assert.equal(addCardAction.tool, 'add_flashcard');
+  assert.equal(addCardAction.riskLevel, 'create');
+});
+
+test('daily AI quota status tracks usage and blocks once limit is reached', async () => {
+  const {
+    AI_DAILY_REQUEST_LIMIT,
+    checkAndIncrementDailyQuota,
+    getDailyQuotaStatus,
+  } = await import('./gemini');
+
+  const testClientKey = `test-client-${Date.now()}`;
+  const initial = getDailyQuotaStatus(testClientKey);
+  assert.equal(initial.used, 0);
+  assert.equal(initial.remaining, AI_DAILY_REQUEST_LIMIT);
+  assert.equal(initial.exceeded, false);
+
+  for (let i = 0; i < AI_DAILY_REQUEST_LIMIT; i += 1) {
+    const step = checkAndIncrementDailyQuota(testClientKey);
+    assert.equal(step.allowed, true);
+    assert.equal(step.used, i + 1);
+  }
+
+  const afterLimit = getDailyQuotaStatus(testClientKey);
+  assert.equal(afterLimit.used, AI_DAILY_REQUEST_LIMIT);
+  assert.equal(afterLimit.remaining, 0);
+  assert.equal(afterLimit.exceeded, true);
+
+  const blocked = checkAndIncrementDailyQuota(testClientKey);
+  assert.equal(blocked.allowed, false);
+  assert.equal(blocked.remaining, 0);
+});
+
+

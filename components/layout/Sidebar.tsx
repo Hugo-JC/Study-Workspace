@@ -15,6 +15,7 @@ import {
   Sparkles,
   Star,
 } from 'lucide-react';
+import { MascotLogo, NotebookIconBadge } from '@/components/shared/MascotLogo';
 import {
   Sheet,
   SheetContent,
@@ -122,9 +123,7 @@ export function Sidebar() {
               onClick={() => isMobile && setMobileNavOpen(false)}
               className="flex items-center gap-2.5 font-heading text-[15px] font-bold tracking-tight text-foreground whitespace-nowrap"
             >
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent-teal/15 text-accent-teal">
-                <BookOpen className="h-4 w-4" aria-hidden="true" />
-              </span>
+              <MascotLogo size={28} mood="happy" />
               <span>Study Workspace</span>
             </Link>
           )}
@@ -198,13 +197,20 @@ export function Sidebar() {
                       key={nb.id}
                       href={`/notebooks/${nb.id}`}
                       onClick={() => isMobile && setMobileNavOpen(false)}
-                      className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-[13px] font-medium transition-colors ${
+                      className={`flex items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-[13px] font-medium transition-colors ${
                         active
                           ? 'bg-sidebar-accent text-foreground'
                           : 'text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground'
                       }`}
                     >
-                      <span className="truncate">{nb.title}</span>
+                      <span className="flex min-w-0 items-center gap-2">
+                        <NotebookIconBadge
+                          icon={nb.icon}
+                          color={nb.color}
+                          size="xs"
+                        />
+                        <span className="truncate">{nb.title}</span>
+                      </span>
                       {nb.is_favorite && (
                         <Star
                           className="h-3.5 w-3.5 shrink-0 fill-warning text-warning"

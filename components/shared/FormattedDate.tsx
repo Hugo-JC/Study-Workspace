@@ -34,7 +34,14 @@ export function FormattedDate({
 
   const target = isClient
     ? parsed
-    : new Date(parsed.getTime() + parsed.getTimezoneOffset() * 60_000);
+    : new Date(
+        parsed.getUTCFullYear(),
+        parsed.getUTCMonth(),
+        parsed.getUTCDate(),
+        parsed.getUTCHours(),
+        parsed.getUTCMinutes(),
+        parsed.getUTCSeconds()
+      );
 
   return <>{format(target, pattern, { locale: pt })}</>;
 }

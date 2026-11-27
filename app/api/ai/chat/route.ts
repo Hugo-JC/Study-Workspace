@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import type { Content, Part } from '@google/genai';
+import type { Content } from '@google/genai';
 import {
   AGENT_FUNCTION_DECLARATIONS,
   executeServerReadTool,
@@ -13,8 +13,9 @@ import {
   createGeminiClient,
   embedTextsServer,
   formatGeminiError,
-  generateContentWithRetry,
+  getClientQuotaKey,
   isGeminiConfigured,
+  runGeminiToolCallingLoop,
 } from '@/lib/ai/gemini';
 import {
   buildCitationsFromScoredChunks,
@@ -159,13 +160,21 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const clientKey =
-      req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'local-student';
+    const clientKey = getClientQuotaKey(req.headers);
     const quota = checkAndIncrementDailyQuota(clientKey);
+    const quotaStatus = {
+      used: quota.used,
+      limit: quota.limit,
+      remaining: quota.remaining,
+      exceeded: quota.remaining === 0,
+      date: quota.date,
+    };
     if (!quota.allowed) {
       return NextResponse.json(
         {
-          error: `Limite diário de ${quota.limit} pedidos de IA atingido. Podes continuar a usar cadernos, biblioteca e flashcards normalmente.`,
+          error: `Limite diário de ${quota.limit} pedidos de IA atingido (${quota.used}/${quota.limit}). Podes continuar a usar cadernos, biblioteca e flashcards normalmente.`,
+          quotaExceeded: true,
+          quota: quotaStatus,
         },
         { status: 429 }
       );
@@ -182,11 +191,11 @@ export async function POST(req: NextRequest) {
     const agentInstructions = [
       'CAPACIDADES DE AGENTE INTEGRADO DO STUDY WORKSPACE:',
       '- Podes executar ações reais no espaço de trabalho do utilizador usando as ferramentas declaradas.',
-      '- Quando o utilizador pedir para criar um caderno, pasta, página de apontamentos, baralho de flashcards, quiz ou navegar/abrir algo, INVOCA SEMPRE as ferramentas correspondentes em vez de apenas responder com texto.',
-      '- Podes encadear várias criações num único pedido usando "tempRef" (ex.: create_notebook com tempRef "nb_1", seguido de create_page e/ou create_quiz com notebookRef "nb_1").',
+      '- Quando o utilizador pedir para criar um caderno, pasta, página de apontamentos, flashcard individual (add_flashcard), baralho de flashcards, quiz ou navegar/abrir algo, INVOCA SEMPRE as ferramentas correspondentes em vez de apenas responder com texto.',
+      '- Podes encadear várias criações sequenciais num único pedido usando "tempRef" (ex.: create_notebook com tempRef "nb_1", seguido de create_page, add_flashcard e/ou create_quiz com notebookRef "nb_1").',
       '- Para editar ou apagar itens existentes, usa update_notebook, edit_page, delete_notebook, delete_page, delete_quiz ou delete_flashcard_deck. A interface mostrará automaticamente um cartão de confirmação ao utilizador — não peças confirmação apenas por texto sem invocar a ferramenta.',
       '- Antes de chamar edit_page numa página existente cujo conteúdo completo ainda não viste, chama primeiro read_page_content para ler a página atual.',
-      '- Quando uma ferramenta de escrita ou navegação devolver queued: true, não a voltes a chamar; escreve uma resposta curta e clara em português a resumir o que foi criado (mencionando os botões de acesso direto abaixo) ou o que aguarda confirmação.',
+      '- Quando uma ferramenta de escrita ou navegação devolver queued: true, não a voltes a chamar; avança para o passo seguinte da sequência (se houver) ou escreve uma resposta curta e clara em português a resumir o que foi criado (mencionando os botões de acesso direto abaixo) ou o que aguarda confirmação.',
       '',
       'INVENTÁRIO ATUAL DO ESPAÇO DE TRABALHO:',
       formatManifestSummary(workspaceManifest),
@@ -251,11 +260,18 @@ export async function POST(req: NextRequest) {
     }
 
     const ai = createGeminiClient();
-    const conversationContents: Content[] = [
-      ...history.map((h) => ({
+    const cleanHistory: Content[] = history
+      .filter((h) => h.content.trim().length > 0)
+      .map((h) => ({
         role: h.role === 'assistant' ? 'model' : 'user',
-        parts: [{ text: h.content }],
-      })),
+        parts: [{ text: h.content.trim() }],
+      }));
+    while (cleanHistory.length > 0 && cleanHistory[0].role !== 'user') {
+      cleanHistory.shift();
+    }
+
+    const conversationContents: Content[] = [
+      ...cleanHistory,
       {
         role: 'user',
         parts: [
@@ -269,57 +285,26 @@ export async function POST(req: NextRequest) {
       },
     ];
 
-    const plannedActions: PlannedAgentAction[] = [];
-    let finalText = '';
-    let usedModel = 'gemini-4-hydrogen';
-
-    const MAX_AGENT_STEPS = 4;
-    for (let step = 0; step < MAX_AGENT_STEPS; step += 1) {
-      const { response, model } = await generateContentWithRetry(ai, {
-        contents: conversationContents,
-        config: {
-          systemInstruction,
-          tools: [{ functionDeclarations: AGENT_FUNCTION_DECLARATIONS }],
-        },
-      });
-      usedModel = model;
-
-      const functionCalls = response.functionCalls;
-      if (!functionCalls || functionCalls.length === 0) {
-        finalText = (response.text || '').trim();
-        break;
-      }
-
-      const modelContent = response.candidates?.[0]?.content;
-      if (modelContent) {
-        conversationContents.push(modelContent);
-      }
-
-      const responseParts: Part[] = [];
-      let hadReadTool = false;
-
-      for (const call of functionCalls) {
-        const toolName = call.name || '';
-        const callArgs =
-          call.args && typeof call.args === 'object'
-            ? (call.args as Record<string, unknown>)
-            : {};
-
+    const {
+      text: finalText,
+      model: usedModel,
+      actions: plannedActions,
+    } = await runGeminiToolCallingLoop<PlannedAgentAction>(ai, {
+      contents: conversationContents,
+      systemInstruction,
+      functionDeclarations: AGENT_FUNCTION_DECLARATIONS,
+      maxSteps: 6,
+      buildFallbackSummary: buildFallbackSummaryFromActions,
+      dispatchToolCall: (toolName, callArgs) => {
         if (SERVER_READ_TOOL_NAMES.has(toolName)) {
-          hadReadTool = true;
-          const readResult = executeServerReadTool(
-            toolName,
-            callArgs,
-            workspaceManifest
-          );
-          responseParts.push({
-            functionResponse: {
-              id: call.id,
-              name: toolName,
-              response: readResult,
-            },
-          });
-          continue;
+          return {
+            kind: 'read',
+            functionResponse: executeServerReadTool(
+              toolName,
+              callArgs,
+              workspaceManifest
+            ),
+          };
         }
 
         const planned = validateToolCallToPlannedAction(
@@ -328,53 +313,33 @@ export async function POST(req: NextRequest) {
           workspaceManifest
         );
         if (planned) {
-          plannedActions.push(planned);
-          responseParts.push({
+          return {
+            kind: 'action',
+            plannedAction: planned,
             functionResponse: {
-              id: call.id,
-              name: toolName,
-              response: {
-                queued: true,
-                actionId: planned.id,
-                riskLevel: planned.riskLevel,
-                title: planned.title,
-                tempRef: planned.tempRef || null,
-                instruction:
-                  planned.riskLevel === 'mutate'
-                    ? 'Ação colocada em espera para confirmação explícita do utilizador. Resume o que propuseste sem voltar a chamar esta ferramenta.'
-                    : 'Ação preparada para execução imediata no espaço de trabalho com botão de abertura. Confirma brevemente ao utilizador sem voltar a chamar esta ferramenta.',
-              },
+              queued: true,
+              actionId: planned.id,
+              riskLevel: planned.riskLevel,
+              title: planned.title,
+              tempRef: planned.tempRef || null,
+              instruction:
+                planned.riskLevel === 'mutate'
+                  ? 'Ação colocada em espera para confirmação explícita do utilizador. Resume o que propuseste sem voltar a chamar esta ferramenta.'
+                  : 'Ação preparada para execução sequencial imediata no espaço de trabalho com botão de abertura. Podes continuar para o passo seguinte ou confirmar brevemente ao utilizador sem voltar a chamar esta ferramenta.',
             },
-          });
-        } else {
-          responseParts.push({
-            functionResponse: {
-              id: call.id,
-              name: toolName,
-              response: {
-                queued: false,
-                error:
-                  'Argumentos inválidos ou insuficientes para executar esta ação.',
-              },
-            },
-          });
+          };
         }
-      }
 
-      conversationContents.push({
-        role: 'user',
-        parts: responseParts,
-      });
-
-      // On the last step, if we still ran tools and exited loop without text, capture text fallback
-      if (!hadReadTool && step === MAX_AGENT_STEPS - 1 && !finalText) {
-        finalText = buildFallbackSummaryFromActions(plannedActions);
-      }
-    }
-
-    if (!finalText && plannedActions.length > 0) {
-      finalText = buildFallbackSummaryFromActions(plannedActions);
-    }
+        return {
+          kind: 'error',
+          functionResponse: {
+            queued: false,
+            error:
+              'Argumentos inválidos ou insuficientes para executar esta ação.',
+          },
+        };
+      },
+    });
 
     const encoder = new TextEncoder();
     const readable = new ReadableStream({
@@ -388,9 +353,24 @@ export async function POST(req: NextRequest) {
                 knowledge_basis: knowledgeBasis,
                 model: usedModel,
                 remainingQuota: quota.remaining,
+                quota: quotaStatus,
               })}\n\n`
             )
           );
+
+          if (!finalText.trim() && plannedActions.length === 0) {
+            controller.enqueue(
+              encoder.encode(
+                `data: ${JSON.stringify({
+                  type: 'error',
+                  error:
+                    'O modelo de IA devolveu uma resposta vazia. Tenta reformular a mensagem ou iniciar uma nova conversa.',
+                })}\n\n`
+              )
+            );
+            controller.close();
+            return;
+          }
 
           if (plannedActions.length > 0) {
             controller.enqueue(

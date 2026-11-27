@@ -1,6 +1,6 @@
 'use client';
 
-import { use, useMemo, useState } from 'react';
+import { use, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
 import { FormattedDate } from '@/components/shared/FormattedDate';
@@ -32,7 +32,10 @@ export default function QuizAttemptPage({
   );
 
   const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [startedAt] = useState(() => new Date().toISOString());
+  const startedAtRef = useRef<string>('');
+  useEffect(() => {
+    startedAtRef.current = new Date().toISOString();
+  }, [quizId]);
   const [submittedRecord, setSubmittedRecord] = useState<{
     score: number;
     details: QuizAnswerRecord[];
@@ -84,7 +87,7 @@ export default function QuizAttemptPage({
       quizId: quiz.id,
       answers: details,
       score,
-      startedAt,
+      startedAt: startedAtRef.current || new Date().toISOString(),
     });
     setSubmittedRecord({ score, details });
   };

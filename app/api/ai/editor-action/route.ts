@@ -5,6 +5,7 @@ import {
   createGeminiClient,
   formatGeminiError,
   generateContentWithRetry,
+  getClientQuotaKey,
   isGeminiConfigured,
 } from '@/lib/ai/gemini';
 import { editorAiActionSchema } from '@/lib/validation/schemas';
@@ -38,12 +39,22 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const clientKey =
-      req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'local-student';
+    const clientKey = getClientQuotaKey(req.headers);
     const quota = checkAndIncrementDailyQuota(clientKey);
+    const quotaStatus = {
+      used: quota.used,
+      limit: quota.limit,
+      remaining: quota.remaining,
+      exceeded: quota.remaining === 0,
+      date: quota.date,
+    };
     if (!quota.allowed) {
       return NextResponse.json(
-        { error: 'Limite diário de pedidos de IA atingido.' },
+        {
+          error: `Limite diário de ${quota.limit} pedidos de IA atingido (${quota.used}/${quota.limit}). Podes continuar a usar cadernos, biblioteca e flashcards normalmente.`,
+          quotaExceeded: true,
+          quota: quotaStatus,
+        },
         { status: 429 }
       );
     }
@@ -61,6 +72,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       suggestion: (response.text || '').trim(),
       model,
+      quota: quotaStatus,
     });
   } catch (error) {
     const formatted = formatGeminiError(error);

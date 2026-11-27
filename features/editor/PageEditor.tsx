@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
@@ -17,11 +17,18 @@ import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight';
 import { common, createLowlight } from 'lowlight';
 import {
   AlertCircle,
+  ArrowDown,
+  ArrowUp,
   Bold,
   Check,
   CheckSquare,
+  ChevronDown,
+  ChevronRight,
   Code,
+  Columns,
+  Copy,
   FileCode2,
+  GripVertical,
   Heading1,
   Heading2,
   Heading3,
@@ -33,16 +40,33 @@ import {
   ListOrdered,
   Loader2,
   Minus,
+  Paintbrush,
+  Plus,
   Quote,
+  Rows,
   Sparkles,
   Strikethrough,
   Table as TableIcon,
+  Trash2,
+  Type,
   Underline as UnderlineIcon,
   X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import type { TipTapNode } from '@/types/workspace';
+import {
+  computeDocumentStats,
+  extractHeadingsFromTipTap,
+  type DocumentStats,
+  type OutlineHeading,
+} from '@/lib/customization/presets';
+import type { PageFontStyle, TipTapNode } from '@/types/workspace';
 import { CalloutExtension } from './CalloutExtension';
+import {
+  EDITOR_HIGHLIGHT_COLORS,
+  EDITOR_TEXT_COLORS,
+  HighlightMark,
+  TextColorMark,
+} from './EditorMarks';
 
 const lowlight = createLowlight(common);
 
@@ -51,11 +75,14 @@ interface PageEditorProps {
   pageTitle: string;
   initialContent: TipTapNode;
   version: number;
+  fontStyle?: PageFontStyle;
   onSave: (content: TipTapNode, expectedVersion: number) => {
     ok: boolean;
     conflict?: boolean;
   };
   onSaveStatusChange: (status: 'idle' | 'saving' | 'saved' | 'error') => void;
+  onOutlineChange?: (headings: OutlineHeading[]) => void;
+  onStatsChange?: (stats: DocumentStats) => void;
 }
 
 type AIActionType =
@@ -66,42 +93,39 @@ type AIActionType =
   | 'questions'
   | 'improve';
 
-const AI_ACTIONS: Array<{ id: AIActionType; label: string }> = [
-  { id: 'explain', label: 'Explicar' },
-  { id: 'simplify', label: 'Simplificar' },
-  { id: 'summarize', label: 'Resumir' },
-  { id: 'examples', label: 'Dar exemplos' },
-  { id: 'questions', label: 'Gerar perguntas' },
-  { id: 'improve', label: 'Melhorar clareza' },
+const AI_ACTIONS: Array<{ id: AIActionType; label: string; hint: string }> = [
+  { id: 'improve', label: 'Melhorar escrita', hint: 'Refinar clareza e fluidez' },
+  { id: 'explain', label: 'Explicar', hint: 'Desdobrar conceito com rigor' },
+  { id: 'simplify', label: 'Simplificar', hint: 'Tornar direto e acessível' },
+  { id: 'summarize', label: 'Resumir', hint: 'Condensar nos pontos-chave' },
+  { id: 'examples', label: 'Dar exemplos', hint: 'Ilustrar com casos práticos' },
+  { id: 'questions', label: 'Gerar perguntas', hint: 'Criar questões de estudo' },
 ];
 
-function ToolbarBtn({
-  active,
-  onClick,
-  label,
-  children,
-}: {
-  active?: boolean;
-  onClick: () => void;
+interface SlashItem {
+  id: string;
+  group: 'Blocos básicos' | 'Listas' | 'Estrutura & Mídia';
   label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={label}
-      aria-pressed={active}
-      title={label}
-      className={`inline-flex h-8 w-8 items-center justify-center rounded-lg text-xs transition-colors ${
-        active
-          ? 'bg-accent text-accent-foreground'
-          : 'text-muted-foreground hover:bg-surface-hover hover:text-foreground'
-      }`}
-    >
-      {children}
-    </button>
-  );
+  description: string;
+  shortcut?: string;
+  keywords: string;
+  previewTitle: string;
+  previewText: string;
+  Icon: typeof Type;
+  run: () => void;
+}
+
+interface FloatingPos {
+  top: number;
+  left: number;
+}
+
+interface HoveredBlockInfo {
+  pos: number;
+  nodeSize: number;
+  top: number;
+  typeLabel: string;
+  text: string;
 }
 
 export function PageEditor({
@@ -109,23 +133,51 @@ export function PageEditor({
   pageTitle,
   initialContent,
   version,
+  fontStyle = 'sans',
   onSave,
   onSaveStatusChange,
+  onOutlineChange,
+  onStatsChange,
 }: PageEditorProps) {
   const versionRef = useRef(version);
   useEffect(() => {
     versionRef.current = version;
   }, [version]);
 
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Slash Menu state
   const [slashOpen, setSlashOpen] = useState(false);
   const [slashFilter, setSlashFilter] = useState('');
+  const [slashPos, setSlashPos] = useState<FloatingPos>({ top: 80, left: 0 });
+  const [slashActiveIdx, setSlashActiveIdx] = useState(0);
+
+  // Selection-only Bubble Toolbar state
+  const [selectedText, setSelectedText] = useState('');
+  const [bubblePos, setBubblePos] = useState<FloatingPos | null>(null);
+  const [bubbleTurnIntoOpen, setBubbleTurnIntoOpen] = useState(false);
+  const [bubbleColorOpen, setBubbleColorOpen] = useState(false);
+  const [bubbleAiOpen, setBubbleAiOpen] = useState(false);
   const [linkPopoverOpen, setLinkPopoverOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
+
+  // Image modal/inline input (triggered via Slash menu)
   const [imagePopoverOpen, setImagePopoverOpen] = useState(false);
   const [imageUrl, setImageUrl] = useState('');
 
-  const [selectedText, setSelectedText] = useState('');
+  // Hover block margin handles (+ / ⋮⋮)
+  const [hoveredBlock, setHoveredBlock] = useState<HoveredBlockInfo | null>(null);
+  const [blockMenuOpen, setBlockMenuOpen] = useState(false);
+  const [blockMenuFilter, setBlockMenuFilter] = useState('');
+  const [blockSubMenu, setBlockSubMenu] = useState<'none' | 'turn' | 'color'>('none');
+
+  // Table & Code block quick contextual controls
+  const [inTable, setInTable] = useState(false);
+  const [inCodeBlock, setInCodeBlock] = useState(false);
+  const [codeCopied, setCodeCopied] = useState(false);
+
+  // AI Draft state
   const [aiBusy, setAiBusy] = useState(false);
   const [aiDraft, setAiDraft] = useState<string | null>(null);
   const [aiError, setAiError] = useState<string | null>(null);
@@ -152,6 +204,14 @@ export function PageEditor({
     };
   }, []);
 
+  const syncDerivedMetadata = useCallback(
+    (json: TipTapNode, plainText: string) => {
+      onOutlineChange?.(extractHeadingsFromTipTap(json));
+      onStatsChange?.(computeDocumentStats(plainText));
+    },
+    [onOutlineChange, onStatsChange]
+  );
+
   const editor = useEditor(
     {
       immediatelyRender: false,
@@ -162,6 +222,8 @@ export function PageEditor({
           underline: false,
         }),
         Underline,
+        TextColorMark,
+        HighlightMark,
         LinkExtension.configure({
           openOnClick: false,
           HTMLAttributes: { rel: 'noopener noreferrer nofollow' },
@@ -180,9 +242,13 @@ export function PageEditor({
         }),
       ],
       content: initialContent,
+      onCreate: ({ editor: ed }) => {
+        syncDerivedMetadata(ed.getJSON() as TipTapNode, ed.getText());
+      },
       onUpdate: ({ editor: ed }) => {
         const json = ed.getJSON() as TipTapNode;
         triggerSave(json);
+        syncDerivedMetadata(json, ed.getText());
 
         const { from } = ed.state.selection;
         const textBefore = ed.state.doc.textBetween(
@@ -191,37 +257,250 @@ export function PageEditor({
           '\n'
         );
         const match = textBefore.match(/(?:^|\s)\/([a-zA-Z0-9]*)$/);
-        if (match) {
+        if (match && wrapperRef.current) {
+          try {
+            const coords = ed.view.coordsAtPos(from);
+            const wrapRect = wrapperRef.current.getBoundingClientRect();
+            const top = coords.bottom - wrapRect.top + 8;
+            const left = Math.max(
+              0,
+              Math.min(coords.left - wrapRect.left, Math.max(0, wrapRect.width - 310))
+            );
+            setSlashPos({ top, left });
+          } catch {
+            // ignore coordinate failure during unmount
+          }
           setSlashOpen(true);
           setSlashFilter(match[1].toLowerCase());
+          setSlashActiveIdx(0);
         } else {
           setSlashOpen(false);
         }
       },
       onSelectionUpdate: ({ editor: ed }) => {
-        const { from, to } = ed.state.selection;
-        if (to - from > 4) {
+        setInTable(ed.isActive('table'));
+        setInCodeBlock(ed.isActive('codeBlock'));
+
+        const { from, to, empty } = ed.state.selection;
+        if (!empty && to > from) {
           const text = ed.state.doc.textBetween(from, to, ' ').trim();
-          setSelectedText(text);
-        } else {
-          setSelectedText('');
+          if (text.length > 0) {
+            setSelectedText(text);
+            try {
+              const startCoords = ed.view.coordsAtPos(from);
+              const endCoords = ed.view.coordsAtPos(to);
+              const midX = (startCoords.left + endCoords.right) / 2;
+              const clampedLeft = Math.max(
+                16,
+                Math.min(midX - 210, window.innerWidth - 450)
+              );
+              const top = Math.max(72, startCoords.top - 50);
+              setBubblePos({ top, left: clampedLeft });
+            } catch {
+              setBubblePos(null);
+            }
+            return;
+          }
         }
+        setSelectedText('');
+        setBubblePos(null);
+        setBubbleTurnIntoOpen(false);
+        setBubbleColorOpen(false);
+        setBubbleAiOpen(false);
+        setLinkPopoverOpen(false);
       },
     },
     [pageId]
   );
 
-  if (!editor) {
-    return (
-      <div className="space-y-3 py-6">
-        <div className="h-6 w-2/3 animate-pulse rounded-lg bg-surface-elevated" />
-        <div className="h-4 w-full animate-pulse rounded-lg bg-surface-elevated" />
-        <div className="h-4 w-5/6 animate-pulse rounded-lg bg-surface-elevated" />
-      </div>
-    );
-  }
+  // Close menus on outside click / Escape
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSlashOpen(false);
+        setBlockMenuOpen(false);
+        setBubbleTurnIntoOpen(false);
+        setBubbleColorOpen(false);
+        setBubbleAiOpen(false);
+        setLinkPopoverOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
-  const removeSlashTrigger = () => {
+  const slashItems: SlashItem[] = useMemo(() => {
+    if (!editor) return [];
+    const items: SlashItem[] = [
+      {
+        id: 'paragraph',
+        group: 'Blocos básicos',
+        label: 'Texto',
+        description: 'Parágrafo limpo para notas contínuas.',
+        keywords: 'texto paragrafo normal',
+        previewTitle: 'Texto simples',
+        previewText: 'Começa a escrever em texto corrido com leitura focada.',
+        Icon: Type,
+        run: () => editor.chain().focus().setParagraph().run(),
+      },
+      {
+        id: 'h1',
+        group: 'Blocos básicos',
+        label: 'Título 1',
+        description: 'Título principal de secção grande.',
+        shortcut: '#',
+        keywords: 'h1 heading titulo',
+        previewTitle: 'Título 1',
+        previewText: 'Secção principal do documento.',
+        Icon: Heading1,
+        run: () => editor.chain().focus().toggleHeading({ level: 1 }).run(),
+      },
+      {
+        id: 'h2',
+        group: 'Blocos básicos',
+        label: 'Título 2',
+        description: 'Subtítulo para organizar tópicos.',
+        shortcut: '##',
+        keywords: 'h2 subtitulo',
+        previewTitle: 'Título 2',
+        previewText: 'Divisão intermédia de ideias.',
+        Icon: Heading2,
+        run: () => editor.chain().focus().toggleHeading({ level: 2 }).run(),
+      },
+      {
+        id: 'h3',
+        group: 'Blocos básicos',
+        label: 'Título 3',
+        description: 'Sub-secção compacta.',
+        shortcut: '###',
+        keywords: 'h3 seccao',
+        previewTitle: 'Título 3',
+        previewText: 'Detalhe específico dentro de um tópico.',
+        Icon: Heading3,
+        run: () => editor.chain().focus().toggleHeading({ level: 3 }).run(),
+      },
+      {
+        id: 'bullet',
+        group: 'Listas',
+        label: 'Lista com marcadores',
+        description: 'Lista simples com pontos.',
+        shortcut: '-',
+        keywords: 'lista bullet ul',
+        previewTitle: '• Lista rápida',
+        previewText: 'Agrupa tópicos sem hierarquia numérica.',
+        Icon: List,
+        run: () => editor.chain().focus().toggleBulletList().run(),
+      },
+      {
+        id: 'ordered',
+        group: 'Listas',
+        label: 'Lista numerada',
+        description: 'Passos sequenciais e ordenados.',
+        shortcut: '1.',
+        keywords: 'lista numerada ol',
+        previewTitle: '1. Sequência',
+        previewText: 'Ideal para processos e etapas de estudo.',
+        Icon: ListOrdered,
+        run: () => editor.chain().focus().toggleOrderedList().run(),
+      },
+      {
+        id: 'task',
+        group: 'Listas',
+        label: 'Lista de tarefas',
+        description: 'Checklist interativa de revisão.',
+        shortcut: '[]',
+        keywords: 'task checklist todo tarefas',
+        previewTitle: '☑ Checklist',
+        previewText: 'Marca conceitos já dominados.',
+        Icon: CheckSquare,
+        run: () => editor.chain().focus().toggleTaskList().run(),
+      },
+      {
+        id: 'callout',
+        group: 'Estrutura & Mídia',
+        label: 'Bloco de destaque',
+        description: 'Caixa suave para regras e resumos.',
+        keywords: 'callout info nota destaque',
+        previewTitle: 'Nota em destaque',
+        previewText: 'Sobressai definições importantes do texto.',
+        Icon: Info,
+        run: () => editor.chain().focus().toggleCallout().run(),
+      },
+      {
+        id: 'quote',
+        group: 'Estrutura & Mídia',
+        label: 'Citação',
+        description: 'Bloco de referência ou frase-chave.',
+        shortcut: '"',
+        keywords: 'quote citacao',
+        previewTitle: '“Citação”',
+        previewText: 'Enquadra definições literais ou autores.',
+        Icon: Quote,
+        run: () => editor.chain().focus().toggleBlockquote().run(),
+      },
+      {
+        id: 'code',
+        group: 'Estrutura & Mídia',
+        label: 'Bloco de código',
+        description: 'Código com destaque de sintaxe.',
+        shortcut: '```',
+        keywords: 'code codigo',
+        previewTitle: '</> Código',
+        previewText: 'Snippet formatado em fonte monospace.',
+        Icon: FileCode2,
+        run: () => editor.chain().focus().toggleCodeBlock().run(),
+      },
+      {
+        id: 'table',
+        group: 'Estrutura & Mídia',
+        label: 'Tabela',
+        description: 'Grelha estruturada para comparações.',
+        keywords: 'table tabela',
+        previewTitle: 'Tabela comparativa',
+        previewText: 'Organiza conceitos em linhas e colunas.',
+        Icon: TableIcon,
+        run: () =>
+          editor
+            .chain()
+            .focus()
+            .insertTable({ rows: 3, cols: 2, withHeaderRow: true })
+            .run(),
+      },
+      {
+        id: 'image',
+        group: 'Estrutura & Mídia',
+        label: 'Imagem por URL',
+        description: 'Incorpora diagramas ou esquemas.',
+        keywords: 'imagem foto diagrama url',
+        previewTitle: 'Imagem',
+        previewText: 'Cola um link direto para ilustrar a nota.',
+        Icon: ImageIcon,
+        run: () => setImagePopoverOpen(true),
+      },
+      {
+        id: 'hr',
+        group: 'Estrutura & Mídia',
+        label: 'Divisor horizontal',
+        description: 'Separa secções visualmente.',
+        shortcut: '---',
+        keywords: 'hr linha divider divisor',
+        previewTitle: 'Separador',
+        previewText: 'Linha discreta entre blocos temáticos.',
+        Icon: Minus,
+        run: () => editor.chain().focus().setHorizontalRule().run(),
+      },
+    ];
+
+    return items.filter(
+      (item) =>
+        !slashFilter ||
+        item.label.toLowerCase().includes(slashFilter) ||
+        item.keywords.includes(slashFilter)
+    );
+  }, [editor, slashFilter]);
+
+  const removeSlashTrigger = useCallback(() => {
+    if (!editor) return;
     const { from } = editor.state.selection;
     const textBefore = editor.state.doc.textBetween(
       Math.max(0, from - 24),
@@ -237,110 +516,102 @@ export function PageEditor({
         .run();
     }
     setSlashOpen(false);
+  }, [editor]);
+
+  // Keyboard navigation inside Slash Menu
+  useEffect(() => {
+    if (!slashOpen || slashItems.length === 0) return;
+    const handleSlashKeys = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setSlashActiveIdx((prev) => (prev + 1) % slashItems.length);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setSlashActiveIdx(
+          (prev) => (prev - 1 + slashItems.length) % slashItems.length
+        );
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        const chosen = slashItems[slashActiveIdx] || slashItems[0];
+        if (chosen) {
+          removeSlashTrigger();
+          chosen.run();
+        }
+      }
+    };
+    window.addEventListener('keydown', handleSlashKeys, true);
+    return () => window.removeEventListener('keydown', handleSlashKeys, true);
+  }, [slashOpen, slashItems, slashActiveIdx, removeSlashTrigger]);
+
+  // Track hovered top-level ProseMirror block for + and ⋮⋮ margin handles
+  const handleCanvasMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!editor || editor.isDestroyed || blockMenuOpen || !wrapperRef.current) return;
+    const proseMirrorEl = wrapperRef.current.querySelector('.ProseMirror');
+    if (!proseMirrorEl) return;
+
+    const children = Array.from(proseMirrorEl.children) as HTMLElement[];
+    const wrapRect = wrapperRef.current.getBoundingClientRect();
+    const y = e.clientY;
+
+    for (const child of children) {
+      const rect = child.getBoundingClientRect();
+      if (y >= rect.top - 4 && y <= rect.bottom + 4) {
+        try {
+          const domPos = editor.view.posAtDOM(child, 0);
+          const resolved = editor.state.doc.resolve(Math.max(1, domPos));
+          const topNode = resolved.node(1);
+          const topStart = resolved.before(1);
+          const tag = child.tagName.toLowerCase();
+          const typeLabel =
+            tag === 'h1'
+              ? 'Título 1'
+              : tag === 'h2'
+                ? 'Título 2'
+                : tag === 'h3'
+                  ? 'Título 3'
+                  : tag === 'ul'
+                    ? 'Lista'
+                    : tag === 'ol'
+                      ? 'Lista numerada'
+                      : tag === 'blockquote'
+                        ? 'Citação'
+                        : tag === 'pre'
+                          ? 'Código'
+                          : tag === 'table'
+                            ? 'Tabela'
+                            : child.dataset.callout
+                              ? 'Destaque'
+                              : 'Texto';
+
+          setHoveredBlock({
+            pos: topStart,
+            nodeSize: topNode.nodeSize,
+            top: rect.top - wrapRect.top + 3,
+            typeLabel,
+            text: topNode.textContent.trim(),
+          });
+        } catch {
+          // ignore transient DOM sync error
+        }
+        return;
+      }
+    }
   };
 
-  const slashItems = [
-    {
-      id: 'h1',
-      label: 'Título 1',
-      keywords: 'h1 heading titulo',
-      Icon: Heading1,
-      run: () => editor.chain().focus().toggleHeading({ level: 1 }).run(),
-    },
-    {
-      id: 'h2',
-      label: 'Título 2',
-      keywords: 'h2 subtitulo',
-      Icon: Heading2,
-      run: () => editor.chain().focus().toggleHeading({ level: 2 }).run(),
-    },
-    {
-      id: 'h3',
-      label: 'Título 3',
-      keywords: 'h3 seccao',
-      Icon: Heading3,
-      run: () => editor.chain().focus().toggleHeading({ level: 3 }).run(),
-    },
-    {
-      id: 'bullet',
-      label: 'Lista com marcadores',
-      keywords: 'lista bullet ul',
-      Icon: List,
-      run: () => editor.chain().focus().toggleBulletList().run(),
-    },
-    {
-      id: 'ordered',
-      label: 'Lista numerada',
-      keywords: 'lista numerada ol',
-      Icon: ListOrdered,
-      run: () => editor.chain().focus().toggleOrderedList().run(),
-    },
-    {
-      id: 'task',
-      label: 'Checklist / Tarefas',
-      keywords: 'task checklist todo',
-      Icon: CheckSquare,
-      run: () => editor.chain().focus().toggleTaskList().run(),
-    },
-    {
-      id: 'callout',
-      label: 'Bloco de informação',
-      keywords: 'callout info nota',
-      Icon: Info,
-      run: () => editor.chain().focus().toggleCallout().run(),
-    },
-    {
-      id: 'quote',
-      label: 'Citação',
-      keywords: 'quote citacao',
-      Icon: Quote,
-      run: () => editor.chain().focus().toggleBlockquote().run(),
-    },
-    {
-      id: 'code',
-      label: 'Bloco de código',
-      keywords: 'code codigo',
-      Icon: FileCode2,
-      run: () => editor.chain().focus().toggleCodeBlock().run(),
-    },
-    {
-      id: 'table',
-      label: 'Tabela simples',
-      keywords: 'table tabela',
-      Icon: TableIcon,
-      run: () =>
-        editor
-          .chain()
-          .focus()
-          .insertTable({ rows: 3, cols: 2, withHeaderRow: true })
-          .run(),
-    },
-    {
-      id: 'hr',
-      label: 'Separador horizontal',
-      keywords: 'hr linha divider',
-      Icon: Minus,
-      run: () => editor.chain().focus().setHorizontalRule().run(),
-    },
-  ].filter(
-    (item) =>
-      !slashFilter ||
-      item.label.toLowerCase().includes(slashFilter) ||
-      item.keywords.includes(slashFilter)
-  );
-
-  const runAiAction = async (action: AIActionType) => {
-    if (!selectedText || aiBusy) return;
+  const runAiAction = async (action: AIActionType, customInputText?: string) => {
+    const targetText = (customInputText ?? selectedText).trim();
+    if (!targetText || aiBusy) return;
     setAiBusy(true);
     setAiError(null);
     setAiDraft(null);
+    setBubbleAiOpen(false);
     try {
       const res = await fetch('/api/ai/editor-action', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action,
-          selectedText,
+          selectedText: targetText,
           pageTitle,
         }),
       });
@@ -353,6 +624,36 @@ export function PageEditor({
       setAiBusy(false);
     }
   };
+
+  if (!editor) {
+    return (
+      <div className="space-y-3 py-6">
+        <div className="h-6 w-2/3 animate-pulse rounded-lg bg-surface-elevated" />
+        <div className="h-4 w-full animate-pulse rounded-lg bg-surface-elevated" />
+        <div className="h-4 w-5/6 animate-pulse rounded-lg bg-surface-elevated" />
+      </div>
+    );
+  }
+
+  const currentBlockLabel = editor.isActive('heading', { level: 1 })
+    ? 'Título 1'
+    : editor.isActive('heading', { level: 2 })
+      ? 'Título 2'
+      : editor.isActive('heading', { level: 3 })
+        ? 'Título 3'
+        : editor.isActive('bulletList')
+          ? 'Lista'
+          : editor.isActive('orderedList')
+            ? 'Numerada'
+            : editor.isActive('taskList')
+              ? 'Tarefas'
+              : editor.isActive('blockquote')
+                ? 'Citação'
+                : editor.isActive('callout')
+                  ? 'Destaque'
+                  : editor.isActive('codeBlock')
+                    ? 'Código'
+                    : 'Texto';
 
   const applyLink = (e: React.FormEvent) => {
     e.preventDefault();
@@ -376,198 +677,653 @@ export function PageEditor({
     setImagePopoverOpen(false);
   };
 
+  const handleInsertBlockBelow = (block: HoveredBlockInfo) => {
+    const insertAt = block.pos + block.nodeSize;
+    editor
+      .chain()
+      .focus()
+      .insertContentAt(insertAt, {
+        type: 'paragraph',
+        content: [{ type: 'text', text: '/' }],
+      })
+      .setTextSelection(insertAt + 2)
+      .run();
+  };
+
+  const selectBlockRange = (block: HoveredBlockInfo) => {
+    editor
+      .chain()
+      .focus()
+      .setTextSelection({
+        from: block.pos + 1,
+        to: Math.max(block.pos + 1, block.pos + block.nodeSize - 1),
+      })
+      .run();
+  };
+
+  const duplicateBlock = (block: HoveredBlockInfo) => {
+    const node = editor.state.doc.nodeAt(block.pos);
+    if (!node) return;
+    editor
+      .chain()
+      .focus()
+      .insertContentAt(block.pos + block.nodeSize, node.toJSON())
+      .run();
+    setBlockMenuOpen(false);
+  };
+
+  const deleteHoveredBlock = (block: HoveredBlockInfo) => {
+    editor
+      .chain()
+      .focus()
+      .deleteRange({ from: block.pos, to: block.pos + block.nodeSize })
+      .run();
+    setBlockMenuOpen(false);
+    setHoveredBlock(null);
+  };
+
+  const moveBlock = (block: HoveredBlockInfo, direction: 'up' | 'down') => {
+    const doc = editor.state.doc;
+    const node = doc.nodeAt(block.pos);
+    if (!node) return;
+    const resolved = doc.resolve(block.pos);
+    const index = resolved.index(0);
+    if (direction === 'up' && index > 0) {
+      const prevNode = doc.child(index - 1);
+      const prevPos = block.pos - prevNode.nodeSize;
+      editor
+        .chain()
+        .focus()
+        .deleteRange({ from: block.pos, to: block.pos + block.nodeSize })
+        .insertContentAt(prevPos, node.toJSON())
+        .run();
+    } else if (direction === 'down' && index < doc.childCount - 1) {
+      const nextNode = doc.child(index + 1);
+      const insertAfter = block.pos + nextNode.nodeSize;
+      editor
+        .chain()
+        .focus()
+        .deleteRange({ from: block.pos, to: block.pos + block.nodeSize })
+        .insertContentAt(insertAfter, node.toJSON())
+        .run();
+    }
+    setBlockMenuOpen(false);
+  };
+
+  const copyActiveCodeBlock = () => {
+    const { $from } = editor.state.selection;
+    for (let d = $from.depth; d > 0; d -= 1) {
+      const n = $from.node(d);
+      if (n.type.name === 'codeBlock') {
+        void navigator.clipboard.writeText(n.textContent);
+        setCodeCopied(true);
+        setTimeout(() => setCodeCopied(false), 1800);
+        return;
+      }
+    }
+  };
+
+  const fontClass =
+    fontStyle === 'serif'
+      ? 'tiptap-font-serif'
+      : fontStyle === 'mono'
+        ? 'tiptap-font-mono'
+        : '';
+
+  const activeSlashItem = slashItems[slashActiveIdx] || slashItems[0];
+  const slashGroups: Array<SlashItem['group']> = [
+    'Blocos básicos',
+    'Listas',
+    'Estrutura & Mídia',
+  ];
+
+  const turnOptions = [
+    { label: 'Texto', Icon: Type, run: () => editor.chain().focus().setParagraph().run() },
+    { label: 'Título 1', Icon: Heading1, run: () => editor.chain().focus().setHeading({ level: 1 }).run() },
+    { label: 'Título 2', Icon: Heading2, run: () => editor.chain().focus().setHeading({ level: 2 }).run() },
+    { label: 'Título 3', Icon: Heading3, run: () => editor.chain().focus().setHeading({ level: 3 }).run() },
+    { label: 'Lista com marcadores', Icon: List, run: () => editor.chain().focus().toggleBulletList().run() },
+    { label: 'Lista numerada', Icon: ListOrdered, run: () => editor.chain().focus().toggleOrderedList().run() },
+    { label: 'Lista de tarefas', Icon: CheckSquare, run: () => editor.chain().focus().toggleTaskList().run() },
+    { label: 'Citação', Icon: Quote, run: () => editor.chain().focus().toggleBlockquote().run() },
+    { label: 'Destaque', Icon: Info, run: () => editor.chain().focus().toggleCallout().run() },
+    { label: 'Código', Icon: FileCode2, run: () => editor.chain().focus().toggleCodeBlock().run() },
+  ];
+
   return (
-    <div className="space-y-5">
-      {/* Translucent Floating Formatting Toolbar */}
-      <div className="surface-card sticky top-2 z-10 flex flex-wrap items-center gap-0.5 rounded-2xl bg-surface/90 px-2.5 py-2 backdrop-blur-md">
-        <ToolbarBtn
-          active={editor.isActive('heading', { level: 1 })}
-          onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
-          label="Título 1"
+    <div
+      ref={wrapperRef}
+      onMouseMove={handleCanvasMouseMove}
+      onMouseLeave={() => {
+        if (!blockMenuOpen) setHoveredBlock(null);
+      }}
+      className="relative"
+    >
+      {/* Left Margin Hover Block Handles (+ and ⋮⋮) */}
+      {hoveredBlock && !slashOpen && (
+        <div
+          style={{ top: hoveredBlock.top }}
+          className="absolute -left-11 z-10 hidden items-center gap-0.5 sm:flex"
         >
-          <Heading1 className="h-3.5 w-3.5" />
-        </ToolbarBtn>
-        <ToolbarBtn
-          active={editor.isActive('heading', { level: 2 })}
-          onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
-          label="Título 2"
-        >
-          <Heading2 className="h-3.5 w-3.5" />
-        </ToolbarBtn>
-        <ToolbarBtn
-          active={editor.isActive('heading', { level: 3 })}
-          onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
-          label="Título 3"
-        >
-          <Heading3 className="h-3.5 w-3.5" />
-        </ToolbarBtn>
-
-        <span className="mx-1.5 h-4 w-px bg-border" aria-hidden="true" />
-
-        <ToolbarBtn
-          active={editor.isActive('bold')}
-          onClick={() => editor.chain().focus().toggleBold().run()}
-          label="Negrito"
-        >
-          <Bold className="h-3.5 w-3.5" />
-        </ToolbarBtn>
-        <ToolbarBtn
-          active={editor.isActive('italic')}
-          onClick={() => editor.chain().focus().toggleItalic().run()}
-          label="Itálico"
-        >
-          <Italic className="h-3.5 w-3.5" />
-        </ToolbarBtn>
-        <ToolbarBtn
-          active={editor.isActive('underline')}
-          onClick={() => editor.chain().focus().toggleUnderline().run()}
-          label="Sublinhado"
-        >
-          <UnderlineIcon className="h-3.5 w-3.5" />
-        </ToolbarBtn>
-        <ToolbarBtn
-          active={editor.isActive('strike')}
-          onClick={() => editor.chain().focus().toggleStrike().run()}
-          label="Rasurado"
-        >
-          <Strikethrough className="h-3.5 w-3.5" />
-        </ToolbarBtn>
-        <ToolbarBtn
-          active={editor.isActive('code')}
-          onClick={() => editor.chain().focus().toggleCode().run()}
-          label="Código inline"
-        >
-          <Code className="h-3.5 w-3.5" />
-        </ToolbarBtn>
-
-        <span className="mx-1.5 h-4 w-px bg-border" aria-hidden="true" />
-
-        <ToolbarBtn
-          active={editor.isActive('bulletList')}
-          onClick={() => editor.chain().focus().toggleBulletList().run()}
-          label="Lista com marcadores"
-        >
-          <List className="h-3.5 w-3.5" />
-        </ToolbarBtn>
-        <ToolbarBtn
-          active={editor.isActive('orderedList')}
-          onClick={() => editor.chain().focus().toggleOrderedList().run()}
-          label="Lista numerada"
-        >
-          <ListOrdered className="h-3.5 w-3.5" />
-        </ToolbarBtn>
-        <ToolbarBtn
-          active={editor.isActive('taskList')}
-          onClick={() => editor.chain().focus().toggleTaskList().run()}
-          label="Lista de tarefas"
-        >
-          <CheckSquare className="h-3.5 w-3.5" />
-        </ToolbarBtn>
-
-        <span className="mx-1.5 h-4 w-px bg-border" aria-hidden="true" />
-
-        <ToolbarBtn
-          active={editor.isActive('blockquote')}
-          onClick={() => editor.chain().focus().toggleBlockquote().run()}
-          label="Citação"
-        >
-          <Quote className="h-3.5 w-3.5" />
-        </ToolbarBtn>
-        <ToolbarBtn
-          active={editor.isActive('callout')}
-          onClick={() => editor.chain().focus().toggleCallout().run()}
-          label="Bloco de informação"
-        >
-          <Info className="h-3.5 w-3.5" />
-        </ToolbarBtn>
-        <ToolbarBtn
-          active={editor.isActive('codeBlock')}
-          onClick={() => editor.chain().focus().toggleCodeBlock().run()}
-          label="Bloco de código"
-        >
-          <FileCode2 className="h-3.5 w-3.5" />
-        </ToolbarBtn>
-        <ToolbarBtn
-          active={editor.isActive('table')}
-          onClick={() =>
-            editor
-              .chain()
-              .focus()
-              .insertTable({ rows: 3, cols: 2, withHeaderRow: true })
-              .run()
-          }
-          label="Inserir tabela"
-        >
-          <TableIcon className="h-3.5 w-3.5" />
-        </ToolbarBtn>
-        <ToolbarBtn
-          onClick={() => editor.chain().focus().setHorizontalRule().run()}
-          label="Separador horizontal"
-        >
-          <Minus className="h-3.5 w-3.5" />
-        </ToolbarBtn>
-        <ToolbarBtn
-          active={editor.isActive('link')}
-          onClick={() => {
-            setLinkUrl(editor.getAttributes('link').href || 'https://');
-            setLinkPopoverOpen(!linkPopoverOpen);
-            setImagePopoverOpen(false);
-          }}
-          label="Inserir ligação"
-        >
-          <Link2 className="h-3.5 w-3.5" />
-        </ToolbarBtn>
-        <ToolbarBtn
-          onClick={() => {
-            setImagePopoverOpen(!imagePopoverOpen);
-            setLinkPopoverOpen(false);
-          }}
-          label="Inserir imagem por URL"
-        >
-          <ImageIcon className="h-3.5 w-3.5" />
-        </ToolbarBtn>
-      </div>
-
-      {/* Inline URL popovers */}
-      {linkPopoverOpen && (
-        <form
-          onSubmit={applyLink}
-          className="surface-card flex items-center gap-2 rounded-2xl p-2.5 text-xs"
-        >
-          <input
-            type="url"
-            value={linkUrl}
-            onChange={(e) => setLinkUrl(e.target.value)}
-            placeholder="https://exemplo.com"
-            aria-label="URL da ligação"
-            className="flex-1 bg-transparent px-3 py-1.5 text-sm text-foreground focus:outline-none"
-          />
-          <Button type="submit" size="xs">
-            Aplicar
-          </Button>
-          <Button
+          <button
             type="button"
-            variant="ghost"
-            size="xs"
-            onClick={() => setLinkPopoverOpen(false)}
+            onClick={() => handleInsertBlockBelow(hoveredBlock)}
+            title="Clique para adicionar bloco abaixo"
+            aria-label="Adicionar bloco abaixo"
+            className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground/70 transition-colors hover:bg-surface-hover hover:text-foreground"
           >
-            Cancelar
-          </Button>
-        </form>
+            <Plus className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setBlockMenuOpen((v) => !v);
+              setBlockMenuFilter('');
+              setBlockSubMenu('none');
+            }}
+            title="Clique para abrir opções do bloco"
+            aria-label="Opções do bloco"
+            className="flex h-6 w-5 items-center justify-center rounded-md text-muted-foreground/70 transition-colors hover:bg-surface-hover hover:text-foreground"
+          >
+            <GripVertical className="h-3.5 w-3.5" />
+          </button>
+        </div>
       )}
 
+      {/* Notion-style Block Actions Menu (opened via ⋮⋮) */}
+      {blockMenuOpen && hoveredBlock && (
+        <div
+          style={{ top: hoveredBlock.top + 26, left: -12 }}
+          role="menu"
+          aria-label="Menu do bloco"
+          className="surface-float absolute z-40 flex items-start gap-1.5"
+        >
+          <div className="surface-float w-60 rounded-xl border border-border p-1.5 text-xs">
+            <input
+              type="text"
+              value={blockMenuFilter}
+              onChange={(e) => setBlockMenuFilter(e.target.value)}
+              placeholder="Pesquisar ações..."
+              aria-label="Pesquisar ações do bloco"
+              className="mb-1.5 w-full rounded-lg border border-border bg-background/70 px-2.5 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-accent-teal/50"
+            />
+            <p className="px-2 py-1 text-[10px] font-medium text-muted-foreground">
+              {hoveredBlock.typeLabel}
+            </p>
+
+            {(!blockMenuFilter || 'transformar em'.includes(blockMenuFilter.toLowerCase())) && (
+              <button
+                type="button"
+                onClick={() => setBlockSubMenu(blockSubMenu === 'turn' ? 'none' : 'turn')}
+                className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-foreground hover:bg-surface-hover"
+              >
+                <span className="flex items-center gap-2">
+                  <Type className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span>Transformar em</span>
+                </span>
+                <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
+              </button>
+            )}
+
+            {(!blockMenuFilter || 'cor fundo destaque'.includes(blockMenuFilter.toLowerCase())) && (
+              <button
+                type="button"
+                onClick={() => setBlockSubMenu(blockSubMenu === 'color' ? 'none' : 'color')}
+                className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-foreground hover:bg-surface-hover"
+              >
+                <span className="flex items-center gap-2">
+                  <Paintbrush className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span>Cor</span>
+                </span>
+                <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
+              </button>
+            )}
+
+            {(!blockMenuFilter || 'duplicar'.includes(blockMenuFilter.toLowerCase())) && (
+              <button
+                type="button"
+                onClick={() => duplicateBlock(hoveredBlock)}
+                className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-foreground hover:bg-surface-hover"
+              >
+                <Copy className="h-3.5 w-3.5 text-muted-foreground" />
+                <span>Duplicar</span>
+              </button>
+            )}
+
+            {(!blockMenuFilter || 'mover subir'.includes(blockMenuFilter.toLowerCase())) && (
+              <button
+                type="button"
+                onClick={() => moveBlock(hoveredBlock, 'up')}
+                className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-foreground hover:bg-surface-hover"
+              >
+                <ArrowUp className="h-3.5 w-3.5 text-muted-foreground" />
+                <span>Mover para cima</span>
+              </button>
+            )}
+
+            {(!blockMenuFilter || 'mover descer'.includes(blockMenuFilter.toLowerCase())) && (
+              <button
+                type="button"
+                onClick={() => moveBlock(hoveredBlock, 'down')}
+                className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-foreground hover:bg-surface-hover"
+              >
+                <ArrowDown className="h-3.5 w-3.5 text-muted-foreground" />
+                <span>Mover para baixo</span>
+              </button>
+            )}
+
+            {hoveredBlock.text &&
+              (!blockMenuFilter || 'ia explicar resumir'.includes(blockMenuFilter.toLowerCase())) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    selectBlockRange(hoveredBlock);
+                    setBlockMenuOpen(false);
+                    void runAiAction('improve', hoveredBlock.text);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-accent-teal hover:bg-surface-hover"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>Pedir à IA sobre o bloco</span>
+                </button>
+              )}
+
+            <div className="my-1 h-px bg-border" />
+
+            <button
+              type="button"
+              onClick={() => deleteHoveredBlock(hoveredBlock)}
+              className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-danger hover:bg-danger/10"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>Excluir</span>
+            </button>
+          </div>
+
+          {blockSubMenu === 'turn' && (
+            <div className="surface-float w-48 rounded-xl border border-border p-1.5 text-xs">
+              {turnOptions.map((opt) => {
+                const Icon = opt.Icon;
+                return (
+                  <button
+                    key={opt.label}
+                    type="button"
+                    onClick={() => {
+                      selectBlockRange(hoveredBlock);
+                      opt.run();
+                      setBlockMenuOpen(false);
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-foreground hover:bg-surface-hover"
+                  >
+                    <Icon className="h-3.5 w-3.5 text-muted-foreground" />
+                    <span>{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {blockSubMenu === 'color' && (
+            <div className="surface-float max-h-80 w-52 overflow-y-auto rounded-xl border border-border p-2 text-xs space-y-2">
+              <p className="px-1.5 text-[10px] font-medium text-muted-foreground">
+                Cor do texto
+              </p>
+              <div className="space-y-0.5">
+                {EDITOR_TEXT_COLORS.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => {
+                      selectBlockRange(hoveredBlock);
+                      editor.chain().focus().setTextColor(c.value).run();
+                      setBlockMenuOpen(false);
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-2 py-1 text-foreground hover:bg-surface-hover"
+                  >
+                    <span
+                      className="flex h-5 w-5 items-center justify-center rounded border border-border font-semibold"
+                      style={{ color: c.swatch }}
+                    >
+                      A
+                    </span>
+                    <span>{c.label}</span>
+                  </button>
+                ))}
+              </div>
+              <p className="px-1.5 pt-1 text-[10px] font-medium text-muted-foreground">
+                Cor de fundo
+              </p>
+              <div className="space-y-0.5">
+                {EDITOR_HIGHLIGHT_COLORS.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => {
+                      selectBlockRange(hoveredBlock);
+                      editor.chain().focus().setTextHighlight(c.value).run();
+                      setBlockMenuOpen(false);
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-2 py-1 text-foreground hover:bg-surface-hover"
+                  >
+                    <span
+                      className="h-5 w-5 rounded border border-border"
+                      style={{ backgroundColor: c.swatch }}
+                    />
+                    <span>{c.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Selection-Only Floating Bubble Toolbar (Strictly hidden until text is selected) */}
+      {selectedText && bubblePos && (
+        <div
+          role="toolbar"
+          aria-label="Formatação da seleção"
+          style={{ top: bubblePos.top, left: bubblePos.left }}
+          className="surface-float fixed z-50 flex flex-wrap items-center gap-0.5 rounded-xl border border-border px-1.5 py-1 text-xs animate-in fade-in zoom-in-95 duration-100"
+        >
+          {/* Turn Into Block Dropdown */}
+          <div className="relative">
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                setBubbleTurnIntoOpen((v) => !v);
+                setBubbleColorOpen(false);
+                setBubbleAiOpen(false);
+                setLinkPopoverOpen(false);
+              }}
+              className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-xs font-medium text-foreground hover:bg-surface-hover whitespace-nowrap"
+            >
+              <span>{currentBlockLabel}</span>
+              <ChevronDown className="h-3 w-3 text-muted-foreground" />
+            </button>
+
+            {bubbleTurnIntoOpen && (
+              <div className="surface-float absolute left-0 top-9 z-40 w-48 rounded-xl border border-border p-1.5">
+                {turnOptions.map((opt) => {
+                  const Icon = opt.Icon;
+                  return (
+                    <button
+                      key={opt.label}
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        opt.run();
+                        setBubbleTurnIntoOpen(false);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs text-foreground hover:bg-surface-hover"
+                    >
+                      <Icon className="h-3.5 w-3.5 text-muted-foreground" />
+                      <span>{opt.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
+
+          {/* Inline Marks */}
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => editor.chain().focus().toggleBold().run()}
+            aria-label="Negrito"
+            aria-pressed={editor.isActive('bold')}
+            className={`inline-flex h-7 w-7 items-center justify-center rounded-lg transition-colors ${
+              editor.isActive('bold')
+                ? 'bg-accent text-accent-foreground'
+                : 'text-foreground hover:bg-surface-hover'
+            }`}
+          >
+            <Bold className="h-3.5 w-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => editor.chain().focus().toggleItalic().run()}
+            aria-label="Itálico"
+            aria-pressed={editor.isActive('italic')}
+            className={`inline-flex h-7 w-7 items-center justify-center rounded-lg transition-colors ${
+              editor.isActive('italic')
+                ? 'bg-accent text-accent-foreground'
+                : 'text-foreground hover:bg-surface-hover'
+            }`}
+          >
+            <Italic className="h-3.5 w-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => editor.chain().focus().toggleUnderline().run()}
+            aria-label="Sublinhado"
+            aria-pressed={editor.isActive('underline')}
+            className={`inline-flex h-7 w-7 items-center justify-center rounded-lg transition-colors ${
+              editor.isActive('underline')
+                ? 'bg-accent text-accent-foreground'
+                : 'text-foreground hover:bg-surface-hover'
+            }`}
+          >
+            <UnderlineIcon className="h-3.5 w-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => editor.chain().focus().toggleStrike().run()}
+            aria-label="Rasurado"
+            aria-pressed={editor.isActive('strike')}
+            className={`inline-flex h-7 w-7 items-center justify-center rounded-lg transition-colors ${
+              editor.isActive('strike')
+                ? 'bg-accent text-accent-foreground'
+                : 'text-foreground hover:bg-surface-hover'
+            }`}
+          >
+            <Strikethrough className="h-3.5 w-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => editor.chain().focus().toggleCode().run()}
+            aria-label="Código inline"
+            aria-pressed={editor.isActive('code')}
+            className={`inline-flex h-7 w-7 items-center justify-center rounded-lg transition-colors ${
+              editor.isActive('code')
+                ? 'bg-accent text-accent-foreground'
+                : 'text-foreground hover:bg-surface-hover'
+            }`}
+          >
+            <Code className="h-3.5 w-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              setLinkUrl(editor.getAttributes('link').href || 'https://');
+              setLinkPopoverOpen((v) => !v);
+              setBubbleTurnIntoOpen(false);
+              setBubbleColorOpen(false);
+              setBubbleAiOpen(false);
+            }}
+            aria-label="Ligação"
+            aria-pressed={editor.isActive('link')}
+            className={`inline-flex h-7 w-7 items-center justify-center rounded-lg transition-colors ${
+              editor.isActive('link')
+                ? 'bg-accent text-accent-foreground'
+                : 'text-foreground hover:bg-surface-hover'
+            }`}
+          >
+            <Link2 className="h-3.5 w-3.5" />
+          </button>
+
+          {/* Text Color & Highlight Picker */}
+          <div className="relative">
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                setBubbleColorOpen((v) => !v);
+                setBubbleTurnIntoOpen(false);
+                setBubbleAiOpen(false);
+                setLinkPopoverOpen(false);
+              }}
+              aria-label="Cor do texto e realce"
+              className="inline-flex h-7 items-center gap-0.5 rounded-lg px-2 text-xs font-semibold text-foreground hover:bg-surface-hover"
+            >
+              <span className="underline decoration-accent-teal decoration-2 underline-offset-2">
+                A
+              </span>
+              <ChevronDown className="h-3 w-3 text-muted-foreground" />
+            </button>
+
+            {bubbleColorOpen && (
+              <div className="surface-float absolute right-0 top-9 z-40 max-h-80 w-56 overflow-y-auto rounded-xl border border-border p-2 space-y-2">
+                <p className="px-1.5 text-[10px] font-medium text-muted-foreground">
+                  Cor do texto
+                </p>
+                <div className="grid grid-cols-5 gap-1 px-1">
+                  {EDITOR_TEXT_COLORS.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      title={c.label}
+                      aria-label={c.label}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        editor.chain().focus().setTextColor(c.value).run();
+                        setBubbleColorOpen(false);
+                      }}
+                      className="flex h-7 w-full items-center justify-center rounded-md border border-border text-xs font-bold hover:bg-surface-hover"
+                      style={{ color: c.swatch }}
+                    >
+                      A
+                    </button>
+                  ))}
+                </div>
+                <p className="px-1.5 pt-1 text-[10px] font-medium text-muted-foreground">
+                  Realce (fundo)
+                </p>
+                <div className="grid grid-cols-5 gap-1 px-1">
+                  {EDITOR_HIGHLIGHT_COLORS.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      title={c.label}
+                      aria-label={c.label}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        editor.chain().focus().setTextHighlight(c.value).run();
+                        setBubbleColorOpen(false);
+                      }}
+                      className="flex h-7 w-full items-center justify-center rounded-md border border-border hover:scale-105 transition-transform"
+                      style={{ backgroundColor: c.swatch }}
+                    >
+                      {c.value === null && (
+                        <X className="h-3 w-3 text-muted-foreground" />
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
+
+          {/* Selection-Only AI Actions */}
+          <div className="relative">
+            <button
+              type="button"
+              disabled={aiBusy}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                setBubbleAiOpen((v) => !v);
+                setBubbleTurnIntoOpen(false);
+                setBubbleColorOpen(false);
+                setLinkPopoverOpen(false);
+              }}
+              className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-accent px-2.5 text-xs font-medium text-accent-foreground transition-colors hover:bg-accent-teal/20 whitespace-nowrap"
+            >
+              {aiBusy ? (
+                <Loader2 className="h-3 w-3 animate-spin" />
+              ) : (
+                <Sparkles className="h-3 w-3" />
+              )}
+              <span>Pedir à IA</span>
+            </button>
+
+            {bubbleAiOpen && (
+              <div className="surface-float absolute right-0 top-9 z-40 w-60 rounded-xl border border-border p-1.5">
+                <p className="px-2.5 py-1 text-[10px] font-medium text-muted-foreground">
+                  Habilidades de texto
+                </p>
+                {AI_ACTIONS.map((act) => (
+                  <button
+                    key={act.id}
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => void runAiAction(act.id)}
+                    className="flex w-full flex-col rounded-lg px-2.5 py-1.5 text-left transition-colors hover:bg-surface-hover"
+                  >
+                    <span className="text-xs font-medium text-foreground">
+                      {act.label}
+                    </span>
+                    <span className="text-[10px] text-muted-foreground">
+                      {act.hint}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Inline Link Input attached cleanly to Bubble Toolbar */}
+          {linkPopoverOpen && (
+            <form
+              onSubmit={applyLink}
+              className="surface-float absolute left-0 top-10 z-40 flex w-72 items-center gap-1.5 rounded-xl border border-border p-1.5"
+            >
+              <input
+                type="url"
+                value={linkUrl}
+                onChange={(e) => setLinkUrl(e.target.value)}
+                placeholder="https://exemplo.com"
+                aria-label="URL da ligação"
+                className="flex-1 bg-transparent px-2 py-1 text-xs text-foreground focus:outline-none"
+              />
+              <Button type="submit" size="xs">
+                Aplicar
+              </Button>
+            </form>
+          )}
+        </div>
+      )}
+
+      {/* Image URL Prompt */}
       {imagePopoverOpen && (
         <form
           onSubmit={applyImage}
-          className="surface-card flex items-center gap-2 rounded-2xl p-2.5 text-xs"
+          className="surface-card mb-4 flex items-center gap-2 rounded-xl p-2.5 text-xs"
         >
+          <ImageIcon className="h-4 w-4 text-muted-foreground" />
           <input
             type="url"
+            autoFocus
             value={imageUrl}
             onChange={(e) => setImageUrl(e.target.value)}
-            placeholder="URL da imagem (https://...)"
+            placeholder="Cola o URL da imagem (https://...)"
             aria-label="URL da imagem"
-            className="flex-1 bg-transparent px-3 py-1.5 text-sm text-foreground focus:outline-none"
+            className="flex-1 bg-transparent px-2 py-1 text-sm text-foreground focus:outline-none"
           />
           <Button type="submit" size="xs">
             Inserir
@@ -583,33 +1339,9 @@ export function PageEditor({
         </form>
       )}
 
-      {/* Selection AI Actions Bar */}
-      {selectedText && (
-        <div className="surface-card flex flex-wrap items-center gap-1.5 rounded-2xl px-3.5 py-2.5">
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-accent-teal mr-1">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Seleção:</span>
-          </span>
-          {AI_ACTIONS.map((act) => (
-            <button
-              key={act.id}
-              type="button"
-              disabled={aiBusy}
-              onClick={() => void runAiAction(act.id)}
-              className="rounded-xl bg-surface-elevated px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-surface-hover disabled:opacity-50"
-            >
-              {act.label}
-            </button>
-          ))}
-          {aiBusy && (
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-accent-teal" />
-          )}
-        </div>
-      )}
-
-      {/* AI Suggestion Draft Preview */}
+      {/* AI Draft Output Panel (only shown after invoking an AI action on selection) */}
       {(aiDraft || aiError) && (
-        <div className="surface-card rounded-2xl p-5 space-y-3">
+        <div className="surface-card mb-5 rounded-2xl border border-border p-4 space-y-3">
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
               <Sparkles className="h-3.5 w-3.5 text-accent-teal" aria-hidden="true" />
@@ -635,7 +1367,7 @@ export function PageEditor({
             </p>
           ) : (
             <>
-              <div className="whitespace-pre-wrap rounded-xl bg-surface-elevated p-4 text-sm leading-relaxed text-foreground">
+              <div className="whitespace-pre-wrap rounded-xl bg-surface-elevated p-3.5 text-sm leading-relaxed text-foreground">
                 {aiDraft}
               </div>
               <div className="flex flex-wrap items-center justify-end gap-2">
@@ -676,41 +1408,159 @@ export function PageEditor({
         </div>
       )}
 
-      {/* Slash Menu */}
+      {/* Contextual Table Quick Controls (only shown when cursor is inside a table) */}
+      {inTable && (
+        <div className="mb-3 flex flex-wrap items-center gap-1.5 rounded-xl border border-border bg-surface/90 px-2.5 py-1.5 text-xs">
+          <span className="mr-1 text-[11px] font-medium text-muted-foreground">
+            Tabela:
+          </span>
+          <button
+            type="button"
+            onClick={() => editor.chain().focus().addRowAfter().run()}
+            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-foreground hover:bg-surface-hover"
+          >
+            <Rows className="h-3 w-3 text-accent-teal" />
+            <span>+ Linha</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => editor.chain().focus().addColumnAfter().run()}
+            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-foreground hover:bg-surface-hover"
+          >
+            <Columns className="h-3 w-3 text-accent-teal" />
+            <span>+ Coluna</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => editor.chain().focus().deleteRow().run()}
+            className="rounded-lg px-2 py-1 text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+          >
+            − Linha
+          </button>
+          <button
+            type="button"
+            onClick={() => editor.chain().focus().deleteColumn().run()}
+            className="rounded-lg px-2 py-1 text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+          >
+            − Coluna
+          </button>
+          <button
+            type="button"
+            onClick={() => editor.chain().focus().deleteTable().run()}
+            className="ml-auto rounded-lg px-2 py-1 text-danger hover:bg-danger/10"
+          >
+            Apagar tabela
+          </button>
+        </div>
+      )}
+
+      {/* Contextual Code Block Quick Bar */}
+      {inCodeBlock && (
+        <div className="mb-2 flex items-center justify-end">
+          <button
+            type="button"
+            onClick={copyActiveCodeBlock}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1 text-xs text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+          >
+            {codeCopied ? (
+              <>
+                <Check className="h-3 w-3 text-success" />
+                <span>Copiado</span>
+              </>
+            ) : (
+              <>
+                <Copy className="h-3 w-3" />
+                <span>Copiar código</span>
+              </>
+            )}
+          </button>
+        </div>
+      )}
+
+      {/* Slash Menu (Grouped, Caret-Positioned, with Shortcut Hints + Live Preview) */}
       {slashOpen && slashItems.length > 0 && (
         <div
           role="listbox"
           aria-label="Menu de blocos"
-          className="surface-float w-72 rounded-2xl p-2"
+          style={{ top: slashPos.top, left: slashPos.left }}
+          className="absolute z-40 flex items-start gap-2"
         >
-          <p className="px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
-            Inserir bloco
-          </p>
-          {slashItems.map((item) => {
-            const Icon = item.Icon;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  removeSlashTrigger();
-                  item.run();
-                }}
-                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium text-foreground transition-colors hover:bg-surface-hover"
-              >
-                <Icon
-                  className="h-3.5 w-3.5 text-muted-foreground"
-                  aria-hidden="true"
-                />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
+          <div className="surface-float max-h-80 w-72 overflow-y-auto rounded-2xl border border-border p-1.5">
+            {slashGroups.map((group) => {
+              const groupItems = slashItems.filter((i) => i.group === group);
+              if (groupItems.length === 0) return null;
+              return (
+                <div key={group} className="mb-1.5 last:mb-0">
+                  <p className="px-2.5 py-1 text-[10px] font-medium text-muted-foreground">
+                    {group}
+                  </p>
+                  {groupItems.map((item) => {
+                    const globalIdx = slashItems.findIndex((s) => s.id === item.id);
+                    const isActive = globalIdx === slashActiveIdx;
+                    const Icon = item.Icon;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onMouseEnter={() => setSlashActiveIdx(globalIdx)}
+                        onClick={() => {
+                          removeSlashTrigger();
+                          item.run();
+                        }}
+                        className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs transition-colors ${
+                          isActive
+                            ? 'bg-surface-hover text-foreground font-medium'
+                            : 'text-foreground/90 hover:bg-surface-hover/70'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <Icon
+                            className="h-3.5 w-3.5 text-muted-foreground"
+                            aria-hidden="true"
+                          />
+                          <span>{item.label}</span>
+                        </span>
+                        {item.shortcut && (
+                          <kbd className="font-mono text-[10px] text-muted-foreground">
+                            {item.shortcut}
+                          </kbd>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })}
+            <div className="mt-1 flex items-center justify-between border-t border-border px-2.5 pt-1.5 pb-0.5 text-[10px] text-muted-foreground">
+              <span>Fechar menu</span>
+              <kbd className="font-mono">esc</kbd>
+            </div>
+          </div>
+
+          {/* Live Preview Card (desktop) */}
+          {activeSlashItem && (
+            <div className="surface-float hidden w-52 rounded-2xl border border-border p-3 md:block">
+              <div className="mb-2 rounded-xl border border-border/60 bg-background/80 p-3">
+                <p className="font-heading text-sm font-semibold text-foreground">
+                  {activeSlashItem.previewTitle}
+                </p>
+                <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
+                  {activeSlashItem.previewText}
+                </p>
+              </div>
+              <p className="text-[11px] font-medium text-foreground">
+                {activeSlashItem.label}
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                {activeSlashItem.description}
+              </p>
+            </div>
+          )}
         </div>
       )}
 
       {/* Distraction-free Borderless Writing Canvas */}
-      <div className="tiptap-editor py-2">
+      <div className={`tiptap-editor ${fontClass} py-2`}>
         <EditorContent editor={editor} />
       </div>
     </div>

@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   ArrowRight,
-  BookOpen,
   FileText,
   GraduationCap,
   Layers,
@@ -15,9 +14,11 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { FormattedDate, useIsClient } from '@/components/shared/FormattedDate';
+import { MascotLogo, NotebookIconBadge } from '@/components/shared/MascotLogo';
 import { LearningStatusLabel } from '@/components/shared/StatusHelpers';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { getCoverGradient } from '@/lib/customization/presets';
 import { SEED_ANCHOR_MS } from '@/lib/data/seed';
 import { computeStudyMetrics } from '@/lib/progress/metrics';
 import { useUIStore } from '@/stores/ui-store';
@@ -113,20 +114,23 @@ export default function HomePage() {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 10 }}
+      initial={false}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
       className="mx-auto max-w-5xl space-y-10 pb-8"
     >
-      {/* Calm Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1">
-          <p className="text-xs font-medium capitalize text-muted-foreground">
-            <FormattedDate date={now} pattern="EEEE, d 'de' MMMM" />
-          </p>
-          <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            {greeting}, {data.profile.display_name}
-          </h1>
+      {/* Calm Header with Lumi Mascot Companion */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3.5">
+          <MascotLogo size={48} mood="study" className="shrink-0" />
+          <div className="space-y-0.5">
+            <p className="text-xs font-medium capitalize text-muted-foreground">
+              <FormattedDate date={now} pattern="EEEE, d 'de' MMMM" />
+            </p>
+            <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              {greeting}, {data.profile.display_name}
+            </h1>
+          </div>
         </div>
 
         <Button type="button" onClick={() => setQuickCreateOpen(true)}>
@@ -168,37 +172,44 @@ export default function HomePage() {
               const sourceCount = data.sources.filter((s) =>
                 s.notebook_ids.includes(nb.id)
               ).length;
+              const coverGrad = getCoverGradient(nb.cover);
               return (
                 <Link
                   key={nb.id}
                   href={`/notebooks/${nb.id}`}
-                  className="surface-card group flex flex-col justify-between rounded-2xl p-6 transition-all duration-150 hover:bg-surface-elevated/80"
+                  className="surface-card group flex flex-col justify-between overflow-hidden rounded-2xl transition-colors duration-150 hover:bg-surface-elevated/70"
                 >
                   <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className="flex h-9 w-9 items-center justify-center rounded-xl bg-surface-elevated transition-transform duration-150 group-hover:scale-105"
-                      >
-                        <BookOpen
-                          className="h-4 w-4"
-                          style={{ color: nb.color }}
-                          aria-hidden="true"
+                    <div
+                      className="h-10 w-full border-b border-border/50"
+                      style={{
+                        background:
+                          coverGrad ||
+                          `linear-gradient(135deg, ${nb.color}22 0%, transparent 100%)`,
+                      }}
+                    />
+                    <div className="px-5 pb-4 pt-0">
+                      <div className="-mt-4 flex items-end justify-between gap-2">
+                        <NotebookIconBadge
+                          icon={nb.icon}
+                          color={nb.color}
+                          size="md"
                         />
-                      </span>
-                      <span className="text-xs tabular-nums text-muted-foreground">
-                        {pageCount} {pageCount === 1 ? 'página' : 'páginas'}
-                      </span>
-                    </div>
+                        <span className="text-xs tabular-nums text-muted-foreground">
+                          {pageCount} {pageCount === 1 ? 'página' : 'páginas'}
+                        </span>
+                      </div>
 
-                    <h3 className="mt-4 truncate font-heading text-base font-semibold tracking-tight text-foreground group-hover:text-accent-teal transition-colors">
-                      {nb.title}
-                    </h3>
-                    <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
-                      {nb.description || `${sourceCount} fonte(s) associada(s)`}
-                    </p>
+                      <h3 className="mt-3 truncate font-heading text-base font-semibold tracking-tight text-foreground group-hover:text-accent-teal transition-colors">
+                        {nb.title}
+                      </h3>
+                      <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                        {nb.description || `${sourceCount} fonte(s) associada(s)`}
+                      </p>
+                    </div>
                   </div>
 
-                  <div className="mt-5 flex items-center justify-between pt-3 text-[11px] text-muted-foreground">
+                  <div className="flex items-center justify-between border-t border-border/50 px-5 py-3 text-[11px] text-muted-foreground">
                     <span>{sourceCount} fonte(s)</span>
                     <span className="tabular-nums">
                       <FormattedDate date={nb.updated_at} pattern="d MMM" />
@@ -413,6 +424,7 @@ export default function HomePage() {
 
           <form onSubmit={handleAskAi} className="space-y-3">
             <Input
+              id="home-quick-question"
               type="text"
               value={aiQuestion}
               onChange={(e) => setAiQuestion(e.target.value)}

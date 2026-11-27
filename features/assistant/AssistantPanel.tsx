@@ -1,11 +1,12 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import {
+  AlertTriangle,
   ArrowUp,
   BookOpen,
   Check,
@@ -22,6 +23,7 @@ import {
   ThumbsUp,
   X,
 } from 'lucide-react';
+import { MascotLogo } from '@/components/shared/MascotLogo';
 import { Button } from '@/components/ui/button';
 import { AgentActionList } from '@/features/assistant/AgentActionList';
 import { executePlannedActions } from '@/features/assistant/agent-executor';
@@ -118,7 +120,36 @@ export function AssistantPanel({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [draftBusy, setDraftBusy] = useState(false);
+  const [serverHealth, setServerHealth] = useState<{
+    geminiConfigured?: boolean;
+    aiModel?: string;
+    aiQuota?: {
+      used: number;
+      limit: number;
+      remaining: number;
+      exceeded: boolean;
+      date: string;
+    };
+  } | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
+
+  const refreshHealth = useCallback(() => {
+    fetch('/api/health', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (j) setServerHealth(j);
+      })
+      .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    refreshHealth();
+    const onFocus = () => refreshHealth();
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [refreshHealth]);
+
+  const aiQuota = serverHealth?.aiQuota;
 
   const scopedChunks = useMemo<KnowledgeChunk[]>(() => {
     if (effectiveMode === 'general') return [];
@@ -306,6 +337,9 @@ export function AssistantPanel({
 
       if (!res.ok) {
         const errBody = await res.json().catch(() => ({}));
+        if (errBody.quota) {
+          setServerHealth((prev) => ({ ...prev, aiQuota: errBody.quota }));
+        }
         throw new Error(
           errBody.error || `Erro ao comunicar com o assistente (${res.status}).`
         );
@@ -321,45 +355,79 @@ export function AssistantPanel({
       let accActions: AgentActionRecord[] = [];
       let basis: 'general' | 'sources' =
         effectiveMode === 'general' ? 'general' : 'sources';
-      let modelUsed = 'gemini-4-hydrogen';
+      let modelUsed = serverHealth?.aiModel || 'gemini-4-hydrogen';
+
+      const processEventBlock = (ev: string) => {
+        const dataLines = ev
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter((l) => l.startsWith('data:'))
+          .map((l) => l.slice(5).trim());
+        if (dataLines.length === 0) return;
+        const rawJson = dataLines.join('\n');
+        let payload: Record<string, unknown>;
+        try {
+          payload = JSON.parse(rawJson) as Record<string, unknown>;
+        } catch {
+          return;
+        }
+        if (payload.type === 'meta') {
+          accCitations = (payload.citations as AICitation[]) || [];
+          basis = (payload.knowledge_basis as 'general' | 'sources') || basis;
+          modelUsed = (payload.model as string) || modelUsed;
+          if (payload.quota && typeof payload.quota === 'object') {
+            setServerHealth((prev) => ({
+              ...prev,
+              aiQuota: payload.quota as NonNullable<typeof prev>['aiQuota'],
+            }));
+          }
+          setStreamingCitations(accCitations);
+          setStreamingBasis(basis);
+        } else if (payload.type === 'actions' && Array.isArray(payload.actions)) {
+          accActions = executePlannedActions(payload.actions, {
+            activeNotebookId: effectiveNotebookId,
+            activePageId: effectivePageId,
+            onNavigate: (href) => router.push(href),
+          });
+          setStreamingActions(accActions);
+        } else if (payload.type === 'delta') {
+          accText += (payload.text as string) || '';
+          setStreamingText(accText);
+        } else if (payload.type === 'error') {
+          throw new Error((payload.error as string) || 'Erro durante geração.');
+        }
+      };
 
       while (true) {
         const { done, value } = await reader.read();
-        if (done) break;
+        if (done) {
+          buffer += decoder.decode();
+          if (buffer.trim()) {
+            processEventBlock(buffer);
+            buffer = '';
+          }
+          break;
+        }
         buffer += decoder.decode(value, { stream: true });
-        const events = buffer.split('\n\n');
+        const events = buffer.split(/\r?\n\r?\n/);
         buffer = events.pop() || '';
 
         for (const ev of events) {
-          const line = ev.trim();
-          if (!line.startsWith('data:')) continue;
-          const payload = JSON.parse(line.slice(5).trim());
-          if (payload.type === 'meta') {
-            accCitations = payload.citations || [];
-            basis = payload.knowledge_basis || basis;
-            modelUsed = payload.model || modelUsed;
-            setStreamingCitations(accCitations);
-            setStreamingBasis(basis);
-          } else if (payload.type === 'actions' && Array.isArray(payload.actions)) {
-            accActions = executePlannedActions(payload.actions, {
-              activeNotebookId: effectiveNotebookId,
-              activePageId: effectivePageId,
-              onNavigate: (href) => router.push(href),
-            });
-            setStreamingActions(accActions);
-          } else if (payload.type === 'delta') {
-            accText += payload.text || '';
-            setStreamingText(accText);
-          } else if (payload.type === 'error') {
-            throw new Error(payload.error || 'Erro durante geração.');
-          }
+          processEventBlock(ev);
         }
+      }
+
+      if (!accText.trim() && accActions.length === 0) {
+        setErrorMsg(
+          'Não foi possível obter resposta do assistente. Verifica a configuração de IA e tenta novamente.'
+        );
+        return;
       }
 
       appendMessage({
         thread_id: thread.id,
         role: 'assistant',
-        content: accText || 'Não foi possível gerar resposta.',
+        content: accText.trim() || 'Ações concluídas no workspace.',
         citations: accCitations,
         actions: accActions.length > 0 ? accActions : undefined,
         knowledge_basis: basis,
@@ -408,6 +476,9 @@ export function AssistantPanel({
         }),
       });
       const json = await res.json();
+      if (json.quota) {
+        setServerHealth((prev) => ({ ...prev, aiQuota: json.quota }));
+      }
       if (!res.ok) throw new Error(json.error || 'Erro ao gerar rascunho.');
 
       const draft: AIDraftPayload =
@@ -720,17 +791,20 @@ export function AssistantPanel({
         <div className={`${innerContainerClass} space-y-6`}>
           {threadMessages.length === 0 && !streaming ? (
             <div className="py-8 space-y-6">
-              <div className="space-y-1.5">
-                <p className="font-heading text-base font-semibold text-foreground">
-                  {effectiveMode === 'general'
-                    ? 'Conversa aberta de estudo'
-                    : `Foco em ${contextLabel}`}
-                </p>
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  {effectiveMode === 'general'
-                    ? 'Explica conceitos, estrutura planos de revisão e esclarece dúvidas diretamente.'
-                    : 'Respostas fundamentadas exclusivamente nos cadernos e fontes selecionadas.'}
-                </p>
+              <div className="flex items-start gap-3.5">
+                <MascotLogo size={44} mood="study" className="shrink-0" />
+                <div className="space-y-1">
+                  <p className="font-heading text-base font-semibold text-foreground">
+                    {effectiveMode === 'general'
+                      ? 'Conversa aberta de estudo com o Lumi'
+                      : `Foco em ${contextLabel}`}
+                  </p>
+                  <p className="text-sm leading-relaxed text-muted-foreground">
+                    {effectiveMode === 'general'
+                      ? 'Explica conceitos, cria cadernos ou quizzes e esclarece dúvidas diretamente.'
+                      : 'Respostas fundamentadas exclusivamente nos cadernos e fontes selecionadas.'}
+                  </p>
+                </div>
               </div>
 
               <div className="space-y-2">
@@ -989,6 +1063,46 @@ export function AssistantPanel({
                 </div>
               )}
             </>
+          )}
+
+          {serverHealth && !serverHealth.geminiConfigured && (
+            <div
+              role="status"
+              className="flex items-start gap-2.5 rounded-xl bg-warning/10 px-4 py-3 text-xs text-warning"
+            >
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <div className="space-y-1">
+                <p className="font-medium">
+                  Chave GEMINI_API_KEY não configurada no servidor.
+                </p>
+                <p className="opacity-90">
+                  Configura a Secret <code className="font-mono">GEMINI_API_KEY</code> em Settings &gt; Secrets para ativar o assistente.{' '}
+                  <Link href="/settings" className="underline">
+                    Ver estado nas Definições
+                  </Link>
+                </p>
+              </div>
+            </div>
+          )}
+
+          {aiQuota?.exceeded && (
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 rounded-xl bg-danger/10 px-4 py-3 text-xs text-danger"
+            >
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <div className="space-y-1">
+                <p className="font-medium">
+                  Limite diário de pedidos de IA atingido ({aiQuota.used}/{aiQuota.limit}).
+                </p>
+                <p className="opacity-90">
+                  O limite renova diariamente (UTC). Podes continuar a usar cadernos, biblioteca e flashcards normalmente.{' '}
+                  <Link href="/settings" className="underline">
+                    Ver barra de limite nas Definições
+                  </Link>
+                </p>
+              </div>
+            </div>
           )}
 
           {errorMsg && (

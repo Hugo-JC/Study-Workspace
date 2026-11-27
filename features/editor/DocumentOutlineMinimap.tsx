@@ -1,0 +1,148 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import type { OutlineHeading } from '@/lib/customization/presets';
+
+interface DocumentOutlineMinimapProps {
+  headings: OutlineHeading[];
+  editorContainerRef: React.RefObject<HTMLDivElement | null>;
+}
+
+export function DocumentOutlineMinimap({
+  headings,
+  editorContainerRef,
+}: DocumentOutlineMinimapProps) {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [expanded, setExpanded] = useState(false);
+
+  useEffect(() => {
+    if (headings.length === 0) return;
+
+    const getScrollParent = (): HTMLElement | Window => {
+      const container = editorContainerRef.current;
+      if (!container) return window;
+      let parent = container.parentElement;
+      while (parent) {
+        const overflowY = window.getComputedStyle(parent).overflowY;
+        if (overflowY === 'auto' || overflowY === 'scroll') return parent;
+        parent = parent.parentElement;
+      }
+      return window;
+    };
+
+    const scrollParent = getScrollParent();
+
+    const handleScroll = () => {
+      const container = editorContainerRef.current;
+      if (!container) return;
+      const headingEls = Array.from(
+        container.querySelectorAll('.ProseMirror h1, .ProseMirror h2, .ProseMirror h3')
+      );
+      if (headingEls.length === 0) return;
+
+      const threshold = 160;
+      let currentIdx = 0;
+      for (let i = 0; i < headingEls.length; i += 1) {
+        const rect = headingEls[i].getBoundingClientRect();
+        if (rect.top <= threshold) {
+          currentIdx = i;
+        } else {
+          break;
+        }
+      }
+      setActiveIndex(currentIdx);
+    };
+
+    handleScroll();
+    scrollParent.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      scrollParent.removeEventListener('scroll', handleScroll);
+    };
+  }, [headings, editorContainerRef]);
+
+  if (headings.length < 2) return null;
+
+  const scrollToHeading = (headingIndex: number) => {
+    const container = editorContainerRef.current;
+    if (!container) return;
+    const headingEls = container.querySelectorAll(
+      '.ProseMirror h1, .ProseMirror h2, .ProseMirror h3'
+    );
+    const target = headingEls[headingIndex] as HTMLElement | undefined;
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setActiveIndex(headingIndex);
+    }
+  };
+
+  return (
+    <aside
+      aria-label="Índice do documento"
+      onMouseEnter={() => setExpanded(true)}
+      onMouseLeave={() => setExpanded(false)}
+      className="fixed right-5 top-1/2 z-20 hidden -translate-y-1/2 xl:flex items-center"
+    >
+      {/* Collapsed Minimap Ticks (always visible on wide screens) */}
+      <div
+        className={`flex flex-col items-end gap-2 py-2 pl-4 pr-1 transition-opacity duration-150 ${
+          expanded ? 'opacity-0 pointer-events-none' : 'opacity-100'
+        }`}
+      >
+        {headings.map((h) => {
+          const isActive = h.index === activeIndex;
+          const widthClass =
+            h.level === 1 ? 'w-5' : h.level === 2 ? 'w-3.5' : 'w-2';
+          return (
+            <button
+              key={h.id}
+              type="button"
+              onClick={() => scrollToHeading(h.index)}
+              aria-label={`Ir para ${h.text}`}
+              className="group flex items-center py-0.5"
+            >
+              <span
+                className={`block h-[2px] rounded-full transition-all ${widthClass} ${
+                  isActive
+                    ? 'bg-foreground shadow-[0_0_8px_rgba(255,255,255,0.35)]'
+                    : 'bg-muted-foreground/40 group-hover:bg-muted-foreground'
+                }`}
+              />
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Expanded Floating Table of Contents */}
+      {expanded && (
+        <div className="surface-float absolute right-0 w-64 max-h-[65vh] overflow-y-auto rounded-2xl border border-border p-2.5 animate-in fade-in zoom-in-95 duration-150">
+          <p className="px-2.5 pb-1.5 text-[11px] font-medium text-muted-foreground">
+            Índice da página
+          </p>
+          <ul className="space-y-0.5">
+            {headings.map((h) => {
+              const isActive = h.index === activeIndex;
+              const indent =
+                h.level === 1 ? 'pl-2.5' : h.level === 2 ? 'pl-5' : 'pl-7';
+              return (
+                <li key={h.id}>
+                  <button
+                    type="button"
+                    onClick={() => scrollToHeading(h.index)}
+                    className={`w-full truncate rounded-lg py-1.5 pr-2.5 text-left text-xs transition-colors ${indent} ${
+                      isActive
+                        ? 'bg-surface-hover font-medium text-foreground'
+                        : 'text-muted-foreground hover:bg-surface-hover/60 hover:text-foreground'
+                    }`}
+                    title={h.text}
+                  >
+                    {h.text}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+    </aside>
+  );
+}

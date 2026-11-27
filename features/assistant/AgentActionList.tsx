@@ -41,6 +41,7 @@ function getToolIcon(tool: AgentToolName) {
     case 'create_page':
     case 'edit_page':
       return tool === 'edit_page' ? Pencil : FileText;
+    case 'add_flashcard':
     case 'create_flashcard_deck':
       return Layers;
     case 'create_quiz':

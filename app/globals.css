@@ -4,113 +4,117 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #F6F7F9;
+  /* Warm Paper Reading Palette (Light Mode) */
+  --background: #FBFBFA;
   --surface: #FFFFFF;
-  --surface-elevated: #ECEFF4;
-  --surface-hover: #E3E7EE;
-  --foreground: #12151B;
+  --surface-elevated: #F3F3F1;
+  --surface-hover: #EAEAE7;
+  --foreground: #2F3437;
 
   --card: #FFFFFF;
-  --card-foreground: #12151B;
+  --card-foreground: #2F3437;
   --popover: #FFFFFF;
-  --popover-foreground: #12151B;
+  --popover-foreground: #2F3437;
 
-  --primary: #14171D;
-  --primary-hover: #262B35;
+  --primary: #2F3437;
+  --primary-hover: #1E2225;
   --primary-foreground: #FFFFFF;
 
-  --secondary: #ECEFF4;
-  --secondary-foreground: #14171D;
+  --secondary: #F3F3F1;
+  --secondary-foreground: #2F3437;
 
-  --muted: #ECEFF4;
-  --muted-foreground: #5E6573;
+  --muted: #F3F3F1;
+  --muted-foreground: #71706B;
 
-  --accent: #E6F4F1;
+  --accent: rgba(15, 118, 110, 0.1);
   --accent-foreground: #0F766E;
 
   --accent-teal: #0F766E;
-  --success: #15803D;
-  --warning: #B45309;
+  --accent-blue: #2383E2;
+  --success: #16A34A;
+  --warning: #C27803;
   --danger: #DC2626;
   --destructive: #DC2626;
 
-  --border: rgba(15, 23, 42, 0.065);
-  --input: rgba(15, 23, 42, 0.11);
-  --ring: rgba(15, 118, 110, 0.38);
+  --border: rgba(55, 53, 47, 0.09);
+  --input: rgba(55, 53, 47, 0.14);
+  --ring: rgba(15, 118, 110, 0.35);
 
   --chart-1: #0F766E;
-  --chart-2: #14B8A6;
-  --chart-3: #5E6573;
-  --chart-4: #94A3B8;
-  --chart-5: #CBD5E1;
+  --chart-2: #2383E2;
+  --chart-3: #71706B;
+  --chart-4: #A8A7A2;
+  --chart-5: #E2E2DE;
 
   --radius: 0.75rem;
 
-  --sidebar: #F2F4F7;
-  --sidebar-foreground: #12151B;
-  --sidebar-primary: #14171D;
+  --sidebar: #F4F4F2;
+  --sidebar-foreground: #2F3437;
+  --sidebar-primary: #2F3437;
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #E5E9F0;
-  --sidebar-accent-foreground: #12151B;
-  --sidebar-border: rgba(15, 23, 42, 0.055);
-  --sidebar-ring: rgba(15, 118, 110, 0.35);
+  --sidebar-accent: #E9E9E6;
+  --sidebar-accent-foreground: #2F3437;
+  --sidebar-border: rgba(55, 53, 47, 0.08);
+  --sidebar-ring: rgba(15, 118, 110, 0.32);
 
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -12px rgba(15, 23, 42, 0.06);
-  --shadow-float: 0 12px 32px -12px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.04);
+  --shadow-card: 0 1px 2px rgba(15, 15, 15, 0.03), 0 0 0 1px rgba(55, 53, 47, 0.07);
+  --shadow-float: 0 12px 32px -8px rgba(15, 15, 15, 0.14), 0 0 0 1px rgba(55, 53, 47, 0.09);
 }
 
 .dark {
-  --background: #0A0B0E;
-  --surface: #111318;
-  --surface-elevated: #171A21;
-  --surface-hover: #1E222B;
-  --foreground: #ECEEF2;
+  /* Warm Obsidian / Charcoal Reading Palette (Notion-inspired Dark Mode) */
+  --background: #191919;
+  --surface: #202020;
+  --surface-elevated: #262626;
+  --surface-hover: #2F2F2F;
+  --foreground: #E8E8E5;
 
-  --card: #111318;
-  --card-foreground: #ECEEF2;
-  --popover: #151820;
-  --popover-foreground: #ECEEF2;
+  --card: #202020;
+  --card-foreground: #E8E8E5;
+  --popover: #252525;
+  --popover-foreground: #E8E8E5;
 
-  --primary: #F1F3F6;
-  --primary-hover: #DDE2EA;
-  --primary-foreground: #0B0C0E;
+  --primary: #EAEAE7;
+  --primary-hover: #D6D6D2;
+  --primary-foreground: #191919;
 
-  --secondary: #171A21;
-  --secondary-foreground: #ECEEF2;
+  --secondary: #262626;
+  --secondary-foreground: #E8E8E5;
 
-  --muted: #171A21;
-  --muted-foreground: #8C93A3;
+  --muted: #262626;
+  --muted-foreground: #9B9A97;
 
   --accent: rgba(45, 212, 191, 0.12);
   --accent-foreground: #5EEAD4;
 
   --accent-teal: #2DD4BF;
+  --accent-blue: #3B9AE1;
   --success: #34D399;
-  --warning: #FBBF24;
+  --warning: #F5B841;
   --danger: #F87171;
   --destructive: #F87171;
 
-  --border: rgba(255, 255, 255, 0.055);
-  --input: rgba(255, 255, 255, 0.09);
-  --ring: rgba(45, 212, 191, 0.35);
+  --border: rgba(255, 255, 255, 0.075);
+  --input: rgba(255, 255, 255, 0.12);
+  --ring: rgba(45, 212, 191, 0.32);
 
   --chart-1: #2DD4BF;
-  --chart-2: #14B8A6;
-  --chart-3: #8C93A3;
-  --chart-4: #475569;
-  --chart-5: #28303E;
+  --chart-2: #3B9AE1;
+  --chart-3: #9B9A97;
+  --chart-4: #5C5B58;
+  --chart-5: #31312F;
 
-  --sidebar: #0E1014;
-  --sidebar-foreground: #ECEEF2;
-  --sidebar-primary: #F1F3F6;
-  --sidebar-primary-foreground: #0B0C0E;
-  --sidebar-accent: #181B22;
-  --sidebar-accent-foreground: #ECEEF2;
-  --sidebar-border: rgba(255, 255, 255, 0.045);
-  --sidebar-ring: rgba(45, 212, 191, 0.35);
+  --sidebar: #202020;
+  --sidebar-foreground: #E8E8E5;
+  --sidebar-primary: #EAEAE7;
+  --sidebar-primary-foreground: #191919;
+  --sidebar-accent: #2C2C2C;
+  --sidebar-accent-foreground: #E8E8E5;
+  --sidebar-border: rgba(255, 255, 255, 0.065);
+  --sidebar-ring: rgba(45, 212, 191, 0.32);
 
-  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px -12px rgba(0, 0, 0, 0.45);
-  --shadow-float: 0 18px 40px -12px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.025) inset, 0 0 0 1px rgba(255, 255, 255, 0.07);
+  --shadow-float: 0 16px 40px -10px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.09);
 }
 
 @theme inline {
@@ -128,6 +132,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent-teal: var(--accent-teal);
+  --color-accent-blue: var(--accent-blue);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-popover: var(--popover);
@@ -143,6 +148,7 @@
 
   --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
   --font-heading: var(--font-heading), var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-serif), Georgia, Cambria, serif;
   --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
 
   --color-sidebar-ring: var(--sidebar-ring);
@@ -184,6 +190,10 @@ h4,
   font-family: var(--font-heading);
 }
 
+.font-editorial {
+  font-family: var(--font-serif);
+}
+
 .surface-card {
   background-color: var(--surface);
   box-shadow: var(--shadow-card);
@@ -198,6 +208,25 @@ h4,
   font-variant-numeric: tabular-nums;
 }
 
+/* Subtle custom scrollbars for reading focus */
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgba(155, 154, 151, 0.25);
+  border-radius: 9999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(155, 154, 151, 0.4);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -209,13 +238,31 @@ h4,
   }
 }
 
-/* TipTap Editor Styling — Calm Notion / NotebookLM Canvas */
+/* TipTap Editor Styling — Distraction-Free Notion Reading & Writing Canvas */
 .tiptap-editor .ProseMirror {
   outline: none;
   min-height: 460px;
   color: var(--foreground);
   line-height: 1.75;
-  font-size: 1rem;
+  font-size: 1.015rem;
+}
+
+.tiptap-editor.tiptap-font-serif .ProseMirror {
+  font-family: var(--font-serif);
+  font-size: 1.0625rem;
+  line-height: 1.82;
+}
+
+.tiptap-editor.tiptap-font-serif .ProseMirror h1,
+.tiptap-editor.tiptap-font-serif .ProseMirror h2,
+.tiptap-editor.tiptap-font-serif .ProseMirror h3 {
+  font-family: var(--font-serif);
+}
+
+.tiptap-editor.tiptap-font-mono .ProseMirror {
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  line-height: 1.7;
 }
 
 .tiptap-editor .ProseMirror p.is-editor-empty:first-child::before {
@@ -227,13 +274,17 @@ h4,
   height: 0;
 }
 
+.tiptap-editor .ProseMirror > * {
+  position: relative;
+}
+
 .tiptap-editor .ProseMirror h1 {
   font-family: var(--font-heading);
   font-size: 1.875rem;
   font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1.25;
-  margin-top: 2rem;
+  margin-top: 2.1rem;
   margin-bottom: 0.75rem;
 }
 
@@ -244,7 +295,7 @@ h4,
   letter-spacing: -0.02em;
   line-height: 1.3;
   margin-top: 1.75rem;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.55rem;
 }
 
 .tiptap-editor .ProseMirror h3 {
@@ -254,23 +305,27 @@ h4,
   letter-spacing: -0.01em;
   line-height: 1.35;
   margin-top: 1.35rem;
-  margin-bottom: 0.4rem;
+  margin-bottom: 0.45rem;
 }
 
 .tiptap-editor .ProseMirror p {
-  margin-bottom: 0.85rem;
+  margin-bottom: 0.75rem;
 }
 
 .tiptap-editor .ProseMirror ul:not([data-type="taskList"]) {
   list-style-type: disc;
   padding-left: 1.5rem;
-  margin-bottom: 0.9rem;
+  margin-bottom: 0.85rem;
 }
 
 .tiptap-editor .ProseMirror ol {
   list-style-type: decimal;
   padding-left: 1.5rem;
-  margin-bottom: 0.9rem;
+  margin-bottom: 0.85rem;
+}
+
+.tiptap-editor .ProseMirror li p {
+  margin-bottom: 0.25rem;
 }
 
 .tiptap-editor .ProseMirror ul[data-type="taskList"] {
@@ -283,7 +338,7 @@ h4,
   display: flex;
   align-items: flex-start;
   gap: 0.65rem;
-  margin-bottom: 0.4rem;
+  margin-bottom: 0.35rem;
 }
 
 .tiptap-editor .ProseMirror ul[data-type="taskList"] li > label {
@@ -305,33 +360,48 @@ h4,
 
 .tiptap-editor .ProseMirror blockquote {
   background-color: var(--surface-elevated);
-  border-radius: 0.875rem;
-  padding: 0.9rem 1.15rem;
-  margin: 1.15rem 0;
-  color: var(--muted-foreground);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  padding: 0.85rem 1.15rem;
+  margin: 1.1rem 0;
+  color: var(--foreground);
+  font-style: normal;
+}
+
+.tiptap-editor .ProseMirror blockquote p:last-child,
+.tiptap-editor .ProseMirror div[data-callout="true"] p:last-child {
+  margin-bottom: 0;
 }
 
 .tiptap-editor .ProseMirror div[data-callout="true"] {
-  background-color: var(--surface-elevated);
-  border-radius: 0.875rem;
-  padding: 1rem 1.25rem;
-  margin: 1.15rem 0;
+  background-color: rgba(45, 212, 191, 0.07);
+  border: 1px solid rgba(45, 212, 191, 0.22);
+  border-radius: 0.75rem;
+  padding: 0.95rem 1.2rem;
+  margin: 1.1rem 0;
 }
 
 .tiptap-editor .ProseMirror code {
   font-family: var(--font-mono);
-  font-size: 0.875em;
+  font-size: 0.85em;
   background-color: var(--surface-elevated);
-  border-radius: 0.4rem;
-  padding: 0.15rem 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 0.35rem;
+  padding: 0.12rem 0.38rem;
+  color: #eb5757;
+}
+
+.dark .tiptap-editor .ProseMirror code {
+  color: #f38ba8;
 }
 
 .tiptap-editor .ProseMirror pre {
   font-family: var(--font-mono);
   font-size: 0.85rem;
   line-height: 1.65;
-  background-color: var(--surface-elevated);
-  border-radius: 0.875rem;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
   padding: 1rem 1.15rem;
   margin: 1.15rem 0;
   overflow-x: auto;
@@ -339,8 +409,10 @@ h4,
 
 .tiptap-editor .ProseMirror pre code {
   background: transparent;
+  border: none;
   padding: 0;
   font-size: inherit;
+  color: var(--foreground);
 }
 
 .tiptap-editor .ProseMirror hr {
@@ -360,18 +432,19 @@ h4,
   width: 100%;
   margin: 1.2rem 0;
   table-layout: fixed;
-  overflow: hidden;
-  border-radius: 0.75rem;
-  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background-color: transparent;
 }
 
 .tiptap-editor .ProseMirror th,
 .tiptap-editor .ProseMirror td {
   border: 1px solid var(--border);
-  padding: 0.6rem 0.85rem;
+  padding: 0.55rem 0.8rem;
   vertical-align: top;
   text-align: left;
   min-width: 80px;
+  font-size: 0.92rem;
 }
 
 .tiptap-editor .ProseMirror th {
@@ -382,7 +455,7 @@ h4,
 
 .tiptap-editor .ProseMirror img {
   max-width: 100%;
-  border-radius: 0.875rem;
+  border-radius: 0.75rem;
   margin: 1.15rem 0;
 }
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { use, useEffect, useMemo, useState } from 'react';
+import { use, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { FormattedDate } from '@/components/shared/FormattedDate';
@@ -10,19 +10,36 @@ import {
   FilePlus,
   FileText,
   GraduationCap,
+  Image as ImageIcon,
   Layers,
   Loader2,
+  SlidersHorizontal,
+  Smile,
   Sparkles,
   Star,
   Tag,
   X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { DocumentOutlineMinimap } from '@/features/editor/DocumentOutlineMinimap';
 import { PageEditor } from '@/features/editor/PageEditor';
+import {
+  computeDocumentStats,
+  COVER_PRESETS,
+  extractHeadingsFromTipTap,
+  getCoverGradient,
+  PAGE_EMOJI_ICONS,
+  type DocumentStats,
+  type OutlineHeading,
+} from '@/lib/customization/presets';
 import { tiptapJsonToMarkdown } from '@/lib/documents/chunking';
 import { useUIStore } from '@/stores/ui-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
-import type { LearningStatus } from '@/types/workspace';
+import type {
+  LearningStatus,
+  PageFontStyle,
+  PageReadingWidth,
+} from '@/types/workspace';
 
 export default function PageDetailRoute({
   params,
@@ -53,6 +70,7 @@ export default function PageDetailRoute({
     [data.pages, pageId]
   );
 
+  const editorWrapRef = useRef<HTMLDivElement | null>(null);
   const [titleDraft, setTitleDraft] = useState<{
     pageId: string;
     value: string;
@@ -67,6 +85,19 @@ export default function PageDetailRoute({
   const [newTag, setNewTag] = useState('');
   const [studyBusy, setStudyBusy] = useState<'flashcards' | 'quiz' | null>(null);
   const [studyDraftError, setStudyDraftError] = useState<string | null>(null);
+
+  // Page appearance & reading comfort popovers
+  const [iconPickerOpen, setIconPickerOpen] = useState(false);
+  const [coverPickerOpen, setCoverPickerOpen] = useState(false);
+  const [stylePopoverOpen, setStylePopoverOpen] = useState(false);
+
+  // Live outline & document stats
+  const [outlineHeadings, setOutlineHeadings] = useState<OutlineHeading[]>(() =>
+    page ? extractHeadingsFromTipTap(page.content_json) : []
+  );
+  const [docStats, setDocStats] = useState<DocumentStats>(() =>
+    page ? computeDocumentStats(page.content_text) : { words: 0, characters: 0, readingMinutes: 0 }
+  );
 
   useEffect(() => {
     if (hydrated && page) {
@@ -104,6 +135,12 @@ export default function PageDetailRoute({
       </div>
     );
   }
+
+  const coverGradient = getCoverGradient(page.cover);
+  const fontStyle: PageFontStyle = page.font_style ?? 'sans';
+  const readingWidth: PageReadingWidth = page.reading_width ?? 'comfortable';
+  const containerMaxWidth =
+    readingWidth === 'wide' ? 'max-w-[980px]' : 'max-w-[740px]';
 
   const handleTitleBlur = () => {
     if (titleInput.trim() && titleInput.trim() !== page.title) {
@@ -197,256 +234,530 @@ export default function PageDetailRoute({
   };
 
   return (
-    <div className="mx-auto max-w-[780px] space-y-7 pb-20">
-      {/* Top Action & Save Status Row */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          {notebook && (
-            <Link
-              href={`/notebooks/${notebook.id}`}
-              className="transition-colors hover:text-foreground"
+    <div className="relative pb-24">
+      {/* Optional Notion-style Soft Cover Banner */}
+      {coverGradient && (
+        <div
+          className="group relative -mx-5 -mt-7 mb-6 h-36 sm:-mx-8 sm:h-44 lg:-mx-12"
+          style={{ background: coverGradient }}
+        >
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent to-background/85" />
+          <div className="absolute right-6 bottom-3 flex items-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100">
+            <button
+              type="button"
+              onClick={() => {
+                setCoverPickerOpen((v) => !v);
+                setIconPickerOpen(false);
+                setStylePopoverOpen(false);
+              }}
+              className="rounded-lg border border-border bg-popover/90 px-2.5 py-1 text-xs font-medium text-foreground backdrop-blur-sm hover:bg-surface-hover"
             >
-              {notebook.title}
-            </Link>
-          )}
-          <span aria-hidden="true">/</span>
-          <span className="truncate font-medium text-foreground">{page.title}</span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <span
-            aria-live="polite"
-            className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"
-          >
-            {saveStatus === 'saving' && (
-              <>
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-accent-teal" />
-                <span>A guardar…</span>
-              </>
-            )}
-            {saveStatus === 'saved' && (
-              <>
-                <Check className="h-3.5 w-3.5 text-success" />
-                <span>Guardado</span>
-              </>
-            )}
-            {saveStatus === 'error' && (
-              <span className="text-danger">Falha ao guardar</span>
-            )}
-          </span>
-
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handleExportMarkdown}
-          >
-            <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Exportar .md</span>
-          </Button>
-
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setActiveContext({
-                mode: 'page',
-                pageId: page.id,
-                notebookId: page.notebook_id,
-              });
-              setAiDrawerOpen(true);
-            }}
-          >
-            <Sparkles className="h-3.5 w-3.5 text-accent-teal" aria-hidden="true" />
-            <span>IA desta página</span>
-          </Button>
-        </div>
-      </div>
-
-      {/* Document Title & Calm Metadata */}
-      <div className="space-y-4">
-        <input
-          type="text"
-          value={titleInput}
-          onChange={(e) => {
-            setTitleDraft({ pageId, value: e.target.value });
-            if (e.target.value.trim()) setSaveStatus('saving');
-          }}
-          onBlur={handleTitleBlur}
-          aria-label="Título da página"
-          className="w-full bg-transparent font-heading text-3xl font-bold tracking-tight text-foreground placeholder:text-muted-foreground focus:outline-none sm:text-4xl"
-        />
-
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
-          <div className="flex items-center gap-2">
-            <label htmlFor="page-learning-status">Estado:</label>
-            <select
-              id="page-learning-status"
-              value={page.learning_status}
-              onChange={(e) =>
-                updatePageMeta(page.id, {
-                  learning_status: e.target.value as LearningStatus,
-                })
-              }
-              className="h-8 rounded-xl bg-surface-elevated px-2.5 text-xs font-medium text-foreground focus:outline-none"
+              Alterar capa
+            </button>
+            <button
+              type="button"
+              onClick={() => updatePageMeta(page.id, { cover: null })}
+              className="rounded-lg border border-border bg-popover/90 px-2.5 py-1 text-xs font-medium text-muted-foreground backdrop-blur-sm hover:text-danger"
             >
-              <option value="not_started">Por iniciar</option>
-              <option value="learning">A aprender</option>
-              <option value="learned">Aprendido</option>
-              <option value="review">Rever</option>
-            </select>
+              Remover
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div
+        ref={editorWrapRef}
+        className={`mx-auto ${containerMaxWidth} space-y-6 transition-[max-width] duration-200`}
+      >
+        {/* Top Action & Save Status Row */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            {notebook && (
+              <Link
+                href={`/notebooks/${notebook.id}`}
+                className="text-xs text-muted-foreground transition-colors hover:text-foreground"
+              >
+                ← {notebook.title}
+              </Link>
+            )}
           </div>
 
-          <button
-            type="button"
-            onClick={() =>
-              updatePageMeta(page.id, { is_favorite: !page.is_favorite })
-            }
-            className="inline-flex items-center gap-1.5 transition-colors hover:text-foreground"
-          >
-            <Star
-              className={`h-3.5 w-3.5 ${
-                page.is_favorite ? 'fill-warning text-warning' : ''
-              }`}
-            />
-            <span>{page.is_favorite ? 'Favorita' : 'Marcar favorita'}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span
+              aria-live="polite"
+              className="mr-1 inline-flex items-center gap-1.5 text-xs text-muted-foreground"
+            >
+              {saveStatus === 'saving' && (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-accent-teal" />
+                  <span>A guardar…</span>
+                </>
+              )}
+              {saveStatus === 'saved' && (
+                <>
+                  <Check className="h-3.5 w-3.5 text-success" />
+                  <span>Guardado</span>
+                </>
+              )}
+              {saveStatus === 'error' && (
+                <span className="text-danger">Falha ao guardar</span>
+              )}
+            </span>
 
-          <span className="tabular-nums">
-            Atualizado{' '}
-            <FormattedDate date={page.updated_at} pattern="d 'de' MMM, HH:mm" />
+            {/* Reading Preferences Popover Button */}
+            <div className="relative">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setStylePopoverOpen((v) => !v);
+                  setIconPickerOpen(false);
+                  setCoverPickerOpen(false);
+                }}
+                aria-label="Estilo e largura de leitura"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Leitura</span>
+              </Button>
+
+              {stylePopoverOpen && (
+                <div className="surface-float absolute right-0 top-10 z-30 w-64 rounded-2xl border border-border p-3.5 space-y-3.5 text-xs">
+                  <div className="space-y-1.5">
+                    <p className="text-[11px] font-medium text-muted-foreground">
+                      Tipografia de leitura
+                    </p>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {(
+                        [
+                          { id: 'sans', label: 'Sans', cls: 'font-sans' },
+                          { id: 'serif', label: 'Serif', cls: 'font-editorial' },
+                          { id: 'mono', label: 'Mono', cls: 'font-mono' },
+                        ] as const
+                      ).map((f) => (
+                        <button
+                          key={f.id}
+                          type="button"
+                          onClick={() => updatePageMeta(page.id, { font_style: f.id })}
+                          className={`rounded-lg border py-1.5 text-center transition-colors ${f.cls} ${
+                            fontStyle === f.id
+                              ? 'border-accent-teal/60 bg-accent text-accent-foreground font-semibold'
+                              : 'border-border text-foreground hover:bg-surface-hover'
+                          }`}
+                        >
+                          {f.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <p className="text-[11px] font-medium text-muted-foreground">
+                      Largura da página
+                    </p>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {(
+                        [
+                          { id: 'comfortable', label: 'Conforto' },
+                          { id: 'wide', label: 'Larga' },
+                        ] as const
+                      ).map((w) => (
+                        <button
+                          key={w.id}
+                          type="button"
+                          onClick={() => updatePageMeta(page.id, { reading_width: w.id })}
+                          className={`rounded-lg border py-1.5 text-center transition-colors ${
+                            readingWidth === w.id
+                              ? 'border-accent-teal/60 bg-accent text-accent-foreground font-semibold'
+                              : 'border-border text-foreground hover:bg-surface-hover'
+                          }`}
+                        >
+                          {w.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={handleExportMarkdown}
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Exportar .md</span>
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setActiveContext({
+                  mode: 'page',
+                  pageId: page.id,
+                  notebookId: page.notebook_id,
+                });
+                setAiDrawerOpen(true);
+              }}
+            >
+              <Sparkles className="h-3.5 w-3.5 text-accent-teal" aria-hidden="true" />
+              <span>IA desta página</span>
+            </Button>
+          </div>
+        </div>
+
+        {/* Document Header with Hover Notion Actions (Add Icon / Add Cover) */}
+        <div className="group/header space-y-3 pt-2">
+          {/* Page Icon + Hover Action Bar */}
+          <div className="relative flex flex-wrap items-center gap-2">
+            {page.icon && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIconPickerOpen((v) => !v);
+                  setCoverPickerOpen(false);
+                }}
+                aria-label="Alterar ícone da página"
+                className="-mt-1 flex h-12 w-12 items-center justify-center rounded-2xl border border-border bg-surface text-2xl transition-colors hover:bg-surface-hover"
+              >
+                {page.icon}
+              </button>
+            )}
+
+            <div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground opacity-65 transition-opacity group-hover/header:opacity-100">
+              {!page.icon && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIconPickerOpen((v) => !v);
+                    setCoverPickerOpen(false);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 transition-colors hover:bg-surface-hover hover:text-foreground"
+                >
+                  <Smile className="h-3.5 w-3.5" />
+                  <span>Adicionar ícone</span>
+                </button>
+              )}
+              {!coverGradient && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCoverPickerOpen((v) => !v);
+                    setIconPickerOpen(false);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 transition-colors hover:bg-surface-hover hover:text-foreground"
+                >
+                  <ImageIcon className="h-3.5 w-3.5" />
+                  <span>Adicionar capa</span>
+                </button>
+              )}
+            </div>
+
+            {/* Icon Picker Popover */}
+            {iconPickerOpen && (
+              <div className="surface-float absolute left-0 top-12 z-30 w-64 rounded-2xl border border-border p-3 space-y-2.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-muted-foreground">
+                    Ícone da página
+                  </span>
+                  {page.icon && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        updatePageMeta(page.id, { icon: null });
+                        setIconPickerOpen(false);
+                      }}
+                      className="text-[11px] text-muted-foreground hover:text-danger"
+                    >
+                      Remover
+                    </button>
+                  )}
+                </div>
+                <div className="grid grid-cols-6 gap-1.5">
+                  {PAGE_EMOJI_ICONS.map((emoji) => (
+                    <button
+                      key={emoji}
+                      type="button"
+                      onClick={() => {
+                        updatePageMeta(page.id, { icon: emoji });
+                        setIconPickerOpen(false);
+                      }}
+                      className={`flex h-9 items-center justify-center rounded-lg text-lg transition-colors hover:bg-surface-hover ${
+                        page.icon === emoji ? 'bg-surface-hover ring-1 ring-accent-teal/60' : ''
+                      }`}
+                    >
+                      {emoji}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Cover Picker Popover */}
+            {coverPickerOpen && (
+              <div className="surface-float absolute left-0 top-12 z-30 w-72 rounded-2xl border border-border p-3 space-y-2.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-muted-foreground">
+                    Capa editorial
+                  </span>
+                  {page.cover && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        updatePageMeta(page.id, { cover: null });
+                        setCoverPickerOpen(false);
+                      }}
+                      className="text-[11px] text-muted-foreground hover:text-danger"
+                    >
+                      Sem capa
+                    </button>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {COVER_PRESETS.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => {
+                        updatePageMeta(page.id, { cover: preset.id });
+                        setCoverPickerOpen(false);
+                      }}
+                      className={`group overflow-hidden rounded-xl border text-left transition-all ${
+                        page.cover === preset.id
+                          ? 'border-accent-teal ring-1 ring-accent-teal/40'
+                          : 'border-border hover:border-foreground/30'
+                      }`}
+                    >
+                      <div
+                        className="h-9 w-full"
+                        style={{ background: preset.gradient }}
+                      />
+                      <span className="block truncate px-2 py-1 text-[11px] text-foreground">
+                        {preset.label}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Document Title */}
+          <input
+            type="text"
+            value={titleInput}
+            onChange={(e) => {
+              setTitleDraft({ pageId, value: e.target.value });
+              if (e.target.value.trim()) setSaveStatus('saving');
+            }}
+            onBlur={handleTitleBlur}
+            aria-label="Título da página"
+            className={`w-full bg-transparent text-3xl font-bold tracking-tight text-foreground placeholder:text-muted-foreground focus:outline-none sm:text-[2.35rem] sm:leading-[1.15] ${
+              fontStyle === 'serif' ? 'font-editorial' : 'font-heading'
+            }`}
+          />
+
+          {/* Compact Metadata Strip */}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+            <div className="flex items-center gap-1.5">
+              <label htmlFor="page-learning-status">Estado:</label>
+              <select
+                id="page-learning-status"
+                value={page.learning_status}
+                onChange={(e) =>
+                  updatePageMeta(page.id, {
+                    learning_status: e.target.value as LearningStatus,
+                  })
+                }
+                className="h-7 rounded-lg border border-border bg-surface px-2 text-xs font-medium text-foreground focus:outline-none"
+              >
+                <option value="not_started">Por iniciar</option>
+                <option value="learning">A aprender</option>
+                <option value="learned">Aprendido</option>
+                <option value="review">Rever</option>
+              </select>
+            </div>
+
+            <button
+              type="button"
+              onClick={() =>
+                updatePageMeta(page.id, { is_favorite: !page.is_favorite })
+              }
+              className="inline-flex items-center gap-1.5 transition-colors hover:text-foreground"
+            >
+              <Star
+                className={`h-3.5 w-3.5 ${
+                  page.is_favorite ? 'fill-warning text-warning' : ''
+                }`}
+              />
+              <span>{page.is_favorite ? 'Favorita' : 'Favoritar'}</span>
+            </button>
+
+            <span className="tabular-nums">
+              Editado{' '}
+              <FormattedDate date={page.updated_at} pattern="d 'de' MMM, HH:mm" />
+            </span>
+          </div>
+
+          {/* Tags */}
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <Tag className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+            {page.tags.map((tag) => (
+              <span
+                key={tag}
+                className="inline-flex items-center gap-1 rounded-md bg-surface-elevated px-2 py-0.5 text-xs text-muted-foreground"
+              >
+                <span>#{tag}</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    updatePageMeta(page.id, {
+                      tags: page.tags.filter((t) => t !== tag),
+                    })
+                  }
+                  aria-label={`Remover etiqueta ${tag}`}
+                  className="hover:text-danger"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            ))}
+            <form onSubmit={handleAddTag} className="inline-flex items-center">
+              <input
+                type="text"
+                value={newTag}
+                onChange={(e) => setNewTag(e.target.value)}
+                placeholder="+ etiqueta"
+                aria-label="Adicionar etiqueta"
+                className="w-24 bg-transparent text-xs text-foreground placeholder:text-muted-foreground focus:outline-none"
+              />
+            </form>
+          </div>
+
+          {/* Quiet Active Study Shortcuts */}
+          <div className="flex flex-wrap items-center gap-2 border-b border-border/70 pb-4 pt-1">
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              disabled={studyBusy !== null}
+              onClick={() => void handleQuickGenerateStudy('flashcards')}
+            >
+              {studyBusy === 'flashcards' ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-accent-teal" />
+              ) : (
+                <Layers className="h-3.5 w-3.5 text-accent-teal" />
+              )}
+              <span>Gerar flashcards</span>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              disabled={studyBusy !== null}
+              onClick={() => void handleQuickGenerateStudy('quiz')}
+            >
+              {studyBusy === 'quiz' ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-accent-teal" />
+              ) : (
+                <GraduationCap className="h-3.5 w-3.5 text-accent-teal" />
+              )}
+              <span>Gerar quiz</span>
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              onClick={() => {
+                const sub = createPage({
+                  notebookId: page.notebook_id,
+                  folderId: page.folder_id,
+                  parentPageId: page.id,
+                  title: `Subpágina de ${page.title}`,
+                });
+                router.push(`/pages/${sub.id}`);
+              }}
+            >
+              <FilePlus className="h-3.5 w-3.5 text-muted-foreground" />
+              <span>Nova subpágina</span>
+            </Button>
+          </div>
+
+          {studyDraftError && (
+            <p className="text-xs font-medium text-danger" role="alert">
+              {studyDraftError}
+            </p>
+          )}
+        </div>
+
+        {/* TipTap Rich Editor (Selection-Only Toolbar + Slash Menu + Margin Handles) */}
+        <PageEditor
+          pageId={page.id}
+          pageTitle={page.title}
+          initialContent={page.content_json}
+          version={page.version}
+          fontStyle={fontStyle}
+          onSave={(json, expectedVersion) =>
+            savePageContent({
+              pageId: page.id,
+              content_json: json,
+              expectedVersion,
+            })
+          }
+          onSaveStatusChange={setSaveStatus}
+          onOutlineChange={setOutlineHeadings}
+          onStatsChange={setDocStats}
+        />
+
+        {/* Quiet Reading Footer Stats (inspired by Notion block/word footer) */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-4 text-[11px] tabular-nums text-muted-foreground">
+          <span>
+            {docStats.words} palavras · {docStats.characters} caracteres ·{' '}
+            {docStats.readingMinutes > 0
+              ? `~${docStats.readingMinutes} min de leitura`
+              : 'Nota em branco'}
+          </span>
+          <span>
+            Seleciona texto para formatar ou usa <kbd className="font-mono">/</kbd> para blocos
           </span>
         </div>
 
-        {/* Tags */}
-        <div className="flex flex-wrap items-center gap-2.5 text-xs">
-          <Tag className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-          {page.tags.map((tag) => (
-            <span
-              key={tag}
-              className="inline-flex items-center gap-1 text-xs text-muted-foreground"
-            >
-              <span>#{tag}</span>
-              <button
-                type="button"
-                onClick={() =>
-                  updatePageMeta(page.id, {
-                    tags: page.tags.filter((t) => t !== tag),
-                  })
-                }
-                aria-label={`Remover etiqueta ${tag}`}
-                className="hover:text-danger"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </span>
-          ))}
-          <form onSubmit={handleAddTag} className="inline-flex items-center">
-            <input
-              type="text"
-              value={newTag}
-              onChange={(e) => setNewTag(e.target.value)}
-              placeholder="+ etiqueta"
-              aria-label="Adicionar etiqueta"
-              className="w-24 bg-transparent text-xs text-foreground placeholder:text-muted-foreground focus:outline-none"
-            />
-          </form>
-        </div>
-
-        {/* Active Study Generation Shortcuts */}
-        <div className="flex flex-wrap items-center gap-2 pt-1">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={studyBusy !== null}
-            onClick={() => void handleQuickGenerateStudy('flashcards')}
-          >
-            {studyBusy === 'flashcards' ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-accent-teal" />
-            ) : (
-              <Layers className="h-3.5 w-3.5 text-accent-teal" />
-            )}
-            <span>Gerar flashcards</span>
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={studyBusy !== null}
-            onClick={() => void handleQuickGenerateStudy('quiz')}
-          >
-            {studyBusy === 'quiz' ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-accent-teal" />
-            ) : (
-              <GraduationCap className="h-3.5 w-3.5 text-accent-teal" />
-            )}
-            <span>Gerar quiz</span>
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              const sub = createPage({
-                notebookId: page.notebook_id,
-                folderId: page.folder_id,
-                parentPageId: page.id,
-                title: `Subpágina de ${page.title}`,
-              });
-              router.push(`/pages/${sub.id}`);
-            }}
-          >
-            <FilePlus className="h-3.5 w-3.5 text-muted-foreground" />
-            <span>Nova subpágina</span>
-          </Button>
-        </div>
-
-        {studyDraftError && (
-          <p className="text-xs font-medium text-danger" role="alert">
-            {studyDraftError}
-          </p>
+        {/* Subpages */}
+        {subpages.length > 0 && (
+          <section className="surface-card rounded-2xl p-5 space-y-2.5">
+            <h2 className="text-xs font-medium text-muted-foreground">
+              Subpáginas
+            </h2>
+            <ul className="space-y-1">
+              {subpages.map((sp) => (
+                <li key={sp.id}>
+                  <Link
+                    href={`/pages/${sp.id}`}
+                    className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-surface-hover"
+                  >
+                    {sp.icon ? (
+                      <span className="text-sm">{sp.icon}</span>
+                    ) : (
+                      <FileText className="h-4 w-4 text-muted-foreground" />
+                    )}
+                    <span>{sp.title}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
       </div>
 
-      {/* TipTap Rich Editor */}
-      <PageEditor
-        pageId={page.id}
-        pageTitle={page.title}
-        initialContent={page.content_json}
-        version={page.version}
-        onSave={(json, expectedVersion) =>
-          savePageContent({
-            pageId: page.id,
-            content_json: json,
-            expectedVersion,
-          })
-        }
-        onSaveStatusChange={setSaveStatus}
+      {/* Floating Right-Margin Document Outline Minimap */}
+      <DocumentOutlineMinimap
+        headings={outlineHeadings}
+        editorContainerRef={editorWrapRef}
       />
-
-      {/* Subpages */}
-      {subpages.length > 0 && (
-        <section className="surface-card rounded-2xl p-6 space-y-3">
-          <h2 className="text-xs font-medium text-muted-foreground">
-            Subpáginas
-          </h2>
-          <ul className="space-y-1">
-            {subpages.map((sp) => (
-              <li key={sp.id}>
-                <Link
-                  href={`/pages/${sp.id}`}
-                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-surface-hover"
-                >
-                  <FileText className="h-4 w-4 text-muted-foreground" />
-                  <span>{sp.title}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
     </div>
   );
 }

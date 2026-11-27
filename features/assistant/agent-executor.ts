@@ -1,5 +1,6 @@
 'use client';
 
+import { normalizeAgentToolName } from '@/features/assistant/action-definitions';
 import type { PlannedAgentAction } from '@/lib/ai/agent-tools';
 import { markdownToTipTapJson } from '@/lib/documents/markdown-to-tiptap';
 import { useWorkspaceStore } from '@/stores/workspace-store';
@@ -11,7 +12,7 @@ import type {
 } from '@/types/workspace';
 
 interface CreatedEntityRef {
-  type: 'notebook' | 'folder' | 'page' | 'deck' | 'quiz';
+  type: 'notebook' | 'folder' | 'page' | 'deck' | 'quiz' | 'flashcard';
   id: string;
   title: string;
 }
@@ -167,7 +168,7 @@ function buildNavForDestination(
   }
 }
 
-export function executePlannedActions(
+export function executeAssistantToolOutputs(
   planned: PlannedAgentAction[],
   opts?: {
     activeNotebookId?: string | null;
@@ -177,6 +178,10 @@ export function executePlannedActions(
 ): AgentActionRecord[] {
   const refMap = new Map<string, CreatedEntityRef>();
   const results: AgentActionRecord[] = [];
+
+  let lastCreatedNotebookId: string | null = null;
+  let lastCreatedPageId: string | null = null;
+  let lastCreatedDeckId: string | null = null;
 
   const resolveNotebookId = (ref?: string | null): string | null => {
     const state = useWorkspaceStore.getState().data;
@@ -192,7 +197,7 @@ export function executePlannedActions(
       );
       if (byTitle) return byTitle.id;
     }
-    return opts?.activeNotebookId ?? state.notebooks[0]?.id ?? null;
+    return lastCreatedNotebookId ?? opts?.activeNotebookId ?? state.notebooks[0]?.id ?? null;
   };
 
   const resolveFolderId = (ref?: string | null): string | null => {
@@ -206,14 +211,46 @@ export function executePlannedActions(
     return exact?.id ?? null;
   };
 
-  for (const item of planned) {
+  const resolvePageId = (ref?: string | null): string | null => {
+    const state = useWorkspaceStore.getState().data;
+    if (ref) {
+      const fromRef = refMap.get(ref) || refMap.get(ref.toLowerCase());
+      if (fromRef?.type === 'page') return fromRef.id;
+      const exact = state.pages.find(
+        (p) => p.id === ref || p.title.toLowerCase() === ref.trim().toLowerCase()
+      );
+      if (exact) return exact.id;
+    }
+    return lastCreatedPageId ?? opts?.activePageId ?? null;
+  };
+
+  const resolveDeckId = (ref?: string | null): string | null => {
+    const state = useWorkspaceStore.getState().data;
+    if (ref) {
+      const fromRef = refMap.get(ref) || refMap.get(ref.toLowerCase());
+      if (fromRef?.type === 'deck') return fromRef.id;
+      const exact = state.decks.find(
+        (d) => d.id === ref || d.title.toLowerCase() === ref.trim().toLowerCase()
+      );
+      if (exact) return exact.id;
+    }
+    return lastCreatedDeckId ?? null;
+  };
+
+  for (const rawItem of planned) {
     const store = useWorkspaceStore.getState();
+    const normalizedTool = normalizeAgentToolName(rawItem.tool) ?? rawItem.tool;
+    const item =
+      normalizedTool === rawItem.tool
+        ? rawItem
+        : { ...rawItem, tool: normalizedTool };
 
     if (item.tool === 'create_notebook') {
       const title = String(item.args.title || 'Novo caderno');
       const description = String(item.args.description || '');
       const color = String(item.args.color || '#0F766E');
       const nb = store.createNotebook({ title, description, color });
+      lastCreatedNotebookId = nb.id;
       const created: CreatedEntityRef = {
         type: 'notebook',
         id: nb.id,
@@ -321,6 +358,7 @@ export function executePlannedActions(
         initialJson,
         tags,
       });
+      lastCreatedPageId = page.id;
       const created: CreatedEntityRef = {
         type: 'page',
         id: page.id,
@@ -348,11 +386,110 @@ export function executePlannedActions(
       continue;
     }
 
+    if (item.tool === 'add_flashcard') {
+      const front = String(item.args.front || '').trim();
+      const back = String(item.args.back || '').trim();
+      if (!front || !back) {
+        results.push({
+          id: item.id,
+          tool: item.tool,
+          riskLevel: 'create',
+          status: 'failed',
+          title: item.title,
+          summary: 'Frente e verso do flashcard são obrigatórios.',
+          args: item.args,
+          error: 'Conteúdo do flashcard em falta.',
+        });
+        continue;
+      }
+
+      const notebookId =
+        typeof item.args.notebookRef === 'string'
+          ? resolveNotebookId(item.args.notebookRef)
+          : lastCreatedNotebookId ?? opts?.activeNotebookId ?? null;
+
+      const sourcePageId = resolvePageId(
+        typeof item.args.sourcePageRef === 'string' ? item.args.sourcePageRef : null
+      );
+
+      const requestedDeckRef =
+        typeof item.args.deckRef === 'string' ? item.args.deckRef : null;
+      const requestedDeckTitle =
+        typeof item.args.deckTitle === 'string' ? item.args.deckTitle.trim() : '';
+
+      let targetDeckId = resolveDeckId(requestedDeckRef || requestedDeckTitle || null);
+
+      if (!targetDeckId && notebookId) {
+        const notebookDeck = useWorkspaceStore
+          .getState()
+          .data.decks.find((d) => d.notebook_id === notebookId);
+        if (notebookDeck) {
+          targetDeckId = notebookDeck.id;
+        }
+      }
+
+      if (!targetDeckId) {
+        const nb = notebookId
+          ? useWorkspaceStore.getState().data.notebooks.find((n) => n.id === notebookId)
+          : null;
+        const deckTitle =
+          requestedDeckTitle ||
+          (nb ? `Flashcards: ${nb.title}` : 'Flashcards de Estudo');
+        const createdDeck = useWorkspaceStore.getState().createDeck({
+          title: deckTitle,
+          description: 'Criado automaticamente pelo Assistente Gemini',
+          notebookId,
+        });
+        targetDeckId = createdDeck.id;
+        lastCreatedDeckId = createdDeck.id;
+        const deckRefEntry: CreatedEntityRef = {
+          type: 'deck',
+          id: createdDeck.id,
+          title: createdDeck.title,
+        };
+        refMap.set(createdDeck.title.toLowerCase(), deckRefEntry);
+      } else {
+        lastCreatedDeckId = targetDeckId;
+      }
+
+      const card = useWorkspaceStore.getState().addFlashcard({
+        deckId: targetDeckId,
+        front,
+        back,
+        sourcePageId,
+      });
+
+      const created: CreatedEntityRef = {
+        type: 'flashcard',
+        id: card.id,
+        title: card.front,
+      };
+      if (item.tempRef) refMap.set(item.tempRef, created);
+
+      results.push({
+        id: item.id,
+        tool: item.tool,
+        riskLevel: 'create',
+        status: 'executed',
+        title: item.title,
+        summary: 'Flashcard adicionado e agendado no FSRS',
+        args: item.args,
+        tempRef: item.tempRef,
+        createdEntityId: card.id,
+        navigation: {
+          href: `/study/flashcards/${targetDeckId}`,
+          label: 'Treinar flashcards',
+          entityType: 'deck',
+        },
+      });
+      continue;
+    }
+
     if (item.tool === 'create_flashcard_deck') {
       const notebookId =
         typeof item.args.notebookRef === 'string'
           ? resolveNotebookId(item.args.notebookRef)
-          : opts?.activeNotebookId ?? null;
+          : lastCreatedNotebookId ?? opts?.activeNotebookId ?? null;
       const title = String(item.args.title || 'Novo baralho');
       const description = String(
         item.args.description || 'Gerado pelo Assistente Gemini'
@@ -360,6 +497,7 @@ export function executePlannedActions(
       const cardsRaw = Array.isArray(item.args.cards) ? item.args.cards : [];
 
       const deck = store.createDeck({ title, description, notebookId });
+      lastCreatedDeckId = deck.id;
       let cardCount = 0;
       for (const c of cardsRaw) {
         if (c && typeof c === 'object') {
@@ -367,11 +505,11 @@ export function executePlannedActions(
           const front = String(rec.front || '').trim();
           const back = String(rec.back || '').trim();
           if (front && back) {
-            store.addFlashcard({
+            useWorkspaceStore.getState().addFlashcard({
               deckId: deck.id,
               front,
               back,
-              sourcePageId: opts?.activePageId ?? null,
+              sourcePageId: lastCreatedPageId ?? opts?.activePageId ?? null,
             });
             cardCount += 1;
           }
@@ -383,6 +521,7 @@ export function executePlannedActions(
         id: deck.id,
         title: deck.title,
       };
+      if (item.tempRef) refMap.set(item.tempRef, created);
       refMap.set(deck.title.toLowerCase(), created);
 
       results.push({
@@ -393,6 +532,7 @@ export function executePlannedActions(
         title: deck.title,
         summary: `${cardCount} flashcard(s) prontos para revisão FSRS`,
         args: item.args,
+        tempRef: item.tempRef,
         createdEntityId: deck.id,
         navigation: {
           href: `/study/flashcards/${deck.id}`,
@@ -407,7 +547,7 @@ export function executePlannedActions(
       const notebookId =
         typeof item.args.notebookRef === 'string'
           ? resolveNotebookId(item.args.notebookRef)
-          : opts?.activeNotebookId ?? null;
+          : lastCreatedNotebookId ?? opts?.activeNotebookId ?? null;
       const title = String(item.args.title || 'Novo quiz');
       const questionsRaw = Array.isArray(item.args.questions)
         ? item.args.questions
@@ -457,6 +597,7 @@ export function executePlannedActions(
         id: quiz.id,
         title: quiz.title,
       };
+      if (item.tempRef) refMap.set(item.tempRef, created);
       refMap.set(quiz.title.toLowerCase(), created);
 
       results.push({
@@ -467,6 +608,7 @@ export function executePlannedActions(
         title: quiz.title,
         summary: `${sanitizedQuestions.length} pergunta(s) interativa(s)`,
         args: item.args,
+        tempRef: item.tempRef,
         createdEntityId: quiz.id,
         navigation: {
           href: `/study/quizzes/${quiz.id}`,
@@ -569,6 +711,8 @@ export function executePlannedActions(
 
   return results;
 }
+
+export const executePlannedActions = executeAssistantToolOutputs;
 
 function updateMessageAction(
   messageId: string,
@@ -772,6 +916,9 @@ export function undoAgentAction(messageId: string, actionId: string) {
       break;
     case 'create_page':
       store.deletePage(entityId);
+      break;
+    case 'add_flashcard':
+      store.deleteFlashcard(entityId);
       break;
     case 'create_flashcard_deck':
       store.deleteDeck(entityId);

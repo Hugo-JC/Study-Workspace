@@ -53,8 +53,22 @@ interface WorkspaceStoreState {
   setLastVisitedPage: (pageId: string) => void;
 
   // Notebooks & Folders
-  createNotebook: (input: { title: string; description?: string; color?: string }) => Notebook;
-  updateNotebook: (id: string, patch: Partial<Pick<Notebook, 'title' | 'description' | 'color' | 'is_favorite' | 'archived_at'>>) => void;
+  createNotebook: (input: {
+    title: string;
+    description?: string;
+    color?: string;
+    icon?: string;
+    cover?: string | null;
+  }) => Notebook;
+  updateNotebook: (
+    id: string,
+    patch: Partial<
+      Pick<
+        Notebook,
+        'title' | 'description' | 'color' | 'icon' | 'cover' | 'is_favorite' | 'archived_at'
+      >
+    >
+  ) => void;
   deleteNotebook: (id: string) => void;
   createFolder: (input: { notebookId: string; name: string; parentFolderId?: string | null }) => Folder;
   deleteFolder: (id: string) => void;
@@ -65,6 +79,8 @@ interface WorkspaceStoreState {
     folderId?: string | null;
     parentPageId?: string | null;
     title: string;
+    icon?: string | null;
+    cover?: string | null;
     initialJson?: TipTapNode;
     tags?: string[];
   }) => Page;
@@ -76,7 +92,19 @@ interface WorkspaceStoreState {
   }) => { ok: true; page: Page } | { ok: false; conflict: boolean };
   updatePageMeta: (
     pageId: string,
-    patch: Partial<Pick<Page, 'learning_status' | 'tags' | 'is_favorite' | 'folder_id'>>
+    patch: Partial<
+      Pick<
+        Page,
+        | 'learning_status'
+        | 'tags'
+        | 'is_favorite'
+        | 'folder_id'
+        | 'icon'
+        | 'cover'
+        | 'font_style'
+        | 'reading_width'
+      >
+    >
   ) => void;
   deletePage: (pageId: string) => void;
 
@@ -228,7 +256,13 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
     });
   },
 
-  createNotebook: ({ title, description = '', color = '#3B82F6' }) => {
+  createNotebook: ({
+    title,
+    description = '',
+    color = '#2DD4BF',
+    icon = 'BookOpen',
+    cover = null,
+  }) => {
     const now = new Date().toISOString();
     const state = get();
     const nb: Notebook = {
@@ -236,8 +270,9 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
       workspace_id: state.data.workspace.id,
       title: title.trim(),
       description: description.trim(),
-      icon: 'BookOpen',
+      icon: icon || 'BookOpen',
       color,
+      cover,
       is_favorite: false,
       archived_at: null,
       created_at: now,
@@ -324,7 +359,16 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
     });
   },
 
-  createPage: ({ notebookId, folderId = null, parentPageId = null, title, initialJson, tags = [] }) => {
+  createPage: ({
+    notebookId,
+    folderId = null,
+    parentPageId = null,
+    title,
+    icon = null,
+    cover = null,
+    initialJson,
+    tags = [],
+  }) => {
     const now = new Date().toISOString();
     const state = get();
     const content_json: TipTapNode = initialJson || {
@@ -341,6 +385,10 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
       folder_id: folderId,
       parent_page_id: parentPageId,
       title: title.trim(),
+      icon,
+      cover,
+      font_style: 'sans',
+      reading_width: 'comfortable',
       content_json,
       content_text,
       learning_status: 'not_started',

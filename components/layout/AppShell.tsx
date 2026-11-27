@@ -1,6 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
+import { MascotLogo } from '@/components/shared/MascotLogo';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { AssistantPanel } from '@/features/assistant/AssistantPanel';
 import { useUIStore } from '@/stores/ui-store';
@@ -25,7 +26,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <Topbar />
 
-        <div className="flex min-h-0 flex-1 overflow-hidden">
+        <div className="relative flex min-h-0 flex-1 overflow-hidden">
           <main
             className={
               isAssistantRoute
@@ -47,6 +48,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 onCloseDrawer={() => setAiDrawerOpen(false)}
               />
             </aside>
+          )}
+
+          {/* Subtle bottom-right Mascot Companion Trigger (inspired by Notion companion) */}
+          {!aiDrawerOpen && !isAssistantRoute && (
+            <button
+              type="button"
+              onClick={() => setAiDrawerOpen(true)}
+              aria-label="Abrir assistente Lumi"
+              title="Perguntar ao Lumi"
+              className="surface-float fixed bottom-5 right-16 z-20 hidden sm:flex h-11 w-11 items-center justify-center rounded-full border border-border transition-transform duration-150 hover:scale-105"
+            >
+              <MascotLogo size={32} mood="idle" />
+            </button>
           )}
         </div>
       </div>
