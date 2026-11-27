@@ -6,6 +6,7 @@ import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { AssistantPanel } from '@/features/assistant/AssistantPanel';
 import { useUIStore } from '@/stores/ui-store';
 import { CommandPalette } from './CommandPalette';
+import { MobileBottomNav } from './MobileBottomNav';
 import { QuickCreateModal } from './QuickCreateModal';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
@@ -20,7 +21,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isAssistantRoute = pathname === '/assistant';
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-background text-foreground">
+    <div className="flex h-dvh w-full overflow-hidden bg-background text-foreground">
       <Sidebar />
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
@@ -30,8 +31,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <main
             className={
               isAssistantRoute
-                ? 'min-w-0 flex-1 overflow-hidden'
-                : 'min-w-0 flex-1 overflow-y-auto px-5 py-7 sm:px-8 lg:px-12'
+                ? 'min-w-0 flex-1 overflow-hidden pb-[calc(3.75rem+env(safe-area-inset-bottom))] md:pb-0'
+                : 'min-w-0 flex-1 overflow-y-auto px-4 pt-5 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-8 sm:py-7 md:pb-8 lg:px-12'
             }
           >
             {children}
@@ -50,14 +51,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </aside>
           )}
 
-          {/* Subtle bottom-right Mascot Companion Trigger (inspired by Notion companion) */}
+          {/* Subtle bottom-right Mascot Companion Trigger (desktop/tablet only; mobile uses BottomNav Lumi) */}
           {!aiDrawerOpen && !isAssistantRoute && (
             <button
               type="button"
               onClick={() => setAiDrawerOpen(true)}
               aria-label="Abrir assistente Lumi"
               title="Perguntar ao Lumi"
-              className="surface-float fixed bottom-5 right-16 z-20 hidden sm:flex h-11 w-11 items-center justify-center rounded-full border border-border transition-transform duration-150 hover:scale-105"
+              className="surface-float fixed bottom-5 right-16 z-20 hidden md:flex h-11 w-11 items-center justify-center rounded-full border border-border transition-transform duration-150 hover:scale-105"
             >
               <MascotLogo size={32} mood="idle" />
             </button>
@@ -73,7 +74,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <SheetContent
           side="right"
           showCloseButton={false}
-          className="w-full max-w-[440px] p-0 lg:hidden"
+          className="w-full max-w-[440px] p-0 pb-[env(safe-area-inset-bottom)] lg:hidden"
         >
           <SheetTitle className="sr-only">Assistente IA</SheetTitle>
           <AssistantPanel
@@ -83,6 +84,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </SheetContent>
       </Sheet>
 
+      <MobileBottomNav />
       <CommandPalette />
       <QuickCreateModal />
     </div>

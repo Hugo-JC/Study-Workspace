@@ -91,7 +91,7 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-7 pb-12">
+    <div className="mx-auto max-w-3xl space-y-6 pb-10 sm:space-y-7">
       <div className="space-y-1">
         <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
           Definições
@@ -102,12 +102,12 @@ export default function SettingsPage() {
       </div>
 
       {/* Profile */}
-      <section className="surface-card rounded-2xl p-6 space-y-4">
+      <section className="surface-card rounded-2xl p-5 sm:p-6 space-y-4">
         <h2 className="font-heading text-sm font-semibold text-foreground">
           Perfil
         </h2>
-        <form onSubmit={handleSaveProfile} className="flex flex-wrap items-end gap-3">
-          <div className="min-w-[220px] flex-1 space-y-1.5">
+        <form onSubmit={handleSaveProfile} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+          <div className="flex-1 space-y-1.5 sm:min-w-[220px]">
             <label
               htmlFor="settings-name"
               className="block text-xs font-medium text-muted-foreground"
@@ -119,9 +119,10 @@ export default function SettingsPage() {
               type="text"
               value={nameInput}
               onChange={(e) => setDraftName(e.target.value)}
+              className="h-11 sm:h-10"
             />
           </div>
-          <Button type="submit">
+          <Button type="submit" className="h-11 w-full sm:h-10 sm:w-auto">
             {savedBanner && <Check className="h-4 w-4" />}
             <span>{savedBanner ? 'Guardado' : 'Guardar perfil'}</span>
           </Button>
@@ -129,7 +130,7 @@ export default function SettingsPage() {
       </section>
 
       {/* Appearance & Language */}
-      <section className="surface-card rounded-2xl p-6 space-y-5">
+      <section className="surface-card rounded-2xl p-5 sm:p-6 space-y-5">
         <h2 className="font-heading text-sm font-semibold text-foreground">
           Aparência e idioma
         </h2>
@@ -148,7 +149,7 @@ export default function SettingsPage() {
               onChange={(e) =>
                 updateSettings({ theme: e.target.value as ThemePreference })
               }
-              className="h-10 w-full rounded-xl border border-input bg-surface-elevated/60 px-3.5 text-sm text-foreground focus:outline-none"
+              className="h-11 w-full rounded-xl border border-input bg-surface-elevated/60 px-3.5 text-sm text-foreground focus:outline-none sm:h-10"
             >
               <option value="dark">Escuro (Predefinido)</option>
               <option value="light">Claro</option>
@@ -169,7 +170,7 @@ export default function SettingsPage() {
               onChange={(e) =>
                 updateSettings({ locale: e.target.value as 'pt' | 'en' })
               }
-              className="h-10 w-full rounded-xl border border-input bg-surface-elevated/60 px-3.5 text-sm text-foreground focus:outline-none"
+              className="h-11 w-full rounded-xl border border-input bg-surface-elevated/60 px-3.5 text-sm text-foreground focus:outline-none sm:h-10"
             >
               <option value="pt">Português</option>
               <option value="en">English (estrutura preparada)</option>
@@ -179,7 +180,7 @@ export default function SettingsPage() {
       </section>
 
       {/* AI & Study Preferences */}
-      <section className="surface-card rounded-2xl p-6 space-y-5">
+      <section className="surface-card rounded-2xl p-5 sm:p-6 space-y-5">
         <h2 className="font-heading text-sm font-semibold text-foreground">
           Preferências de IA e revisão
         </h2>
@@ -200,7 +201,7 @@ export default function SettingsPage() {
                   defaultContextMode: e.target.value as ContextMode,
                 })
               }
-              className="h-10 w-full rounded-xl border border-input bg-surface-elevated/60 px-3.5 text-sm text-foreground focus:outline-none"
+              className="h-11 w-full rounded-xl border border-input bg-surface-elevated/60 px-3.5 text-sm text-foreground focus:outline-none sm:h-10"
             >
               <option value="general">Geral</option>
               <option value="page">Esta página</option>
@@ -227,7 +228,7 @@ export default function SettingsPage() {
                   dailyReviewGoal: Math.max(5, Number(e.target.value) || 20),
                 })
               }
-              className="tabular-nums"
+              className="h-11 tabular-nums sm:h-10"
             />
           </div>
         </div>
@@ -299,7 +300,7 @@ export default function SettingsPage() {
       </section>
 
       {/* Export & Data Ownership */}
-      <section className="surface-card rounded-2xl p-6 space-y-4">
+      <section className="surface-card rounded-2xl p-5 sm:p-6 space-y-4">
         <h2 className="font-heading text-sm font-semibold text-foreground">
           Exportar e gerir dados
         </h2>
@@ -307,10 +308,11 @@ export default function SettingsPage() {
           As tuas notas e revisões pertencem-te. Podes exportar tudo a qualquer momento.
         </p>
 
-        <div className="flex flex-wrap gap-2.5">
+        <div className="grid grid-cols-1 gap-2.5 sm:flex sm:flex-wrap">
           <Button
             type="button"
             variant="outline"
+            className="h-11 w-full sm:h-10 sm:w-auto"
             onClick={() =>
               triggerDownload(
                 exportAllNotesMarkdown(),
@@ -326,6 +328,7 @@ export default function SettingsPage() {
           <Button
             type="button"
             variant="outline"
+            className="h-11 w-full sm:h-10 sm:w-auto"
             onClick={() =>
               triggerDownload(
                 exportAllJson(),
@@ -341,6 +344,7 @@ export default function SettingsPage() {
           <Button
             type="button"
             variant="destructive"
+            className="h-11 w-full sm:h-10 sm:w-auto"
             onClick={() => setConfirmResetOpen(true)}
           >
             <Trash2 className="h-4 w-4" />
@@ -358,6 +362,7 @@ export default function SettingsPage() {
                 type="button"
                 size="sm"
                 variant="destructive"
+                className="h-10 flex-1 sm:h-9 sm:flex-initial"
                 onClick={() => {
                   resetWorkspace();
                   setConfirmResetOpen(false);
@@ -369,6 +374,7 @@ export default function SettingsPage() {
                 type="button"
                 size="sm"
                 variant="outline"
+                className="h-10 flex-1 sm:h-9 sm:flex-initial"
                 onClick={() => setConfirmResetOpen(false)}
               >
                 Cancelar
@@ -379,7 +385,7 @@ export default function SettingsPage() {
       </section>
 
       {/* Privacy & Infrastructure */}
-      <section className="surface-card rounded-2xl p-6 space-y-4 text-xs text-muted-foreground">
+      <section className="surface-card rounded-2xl p-5 sm:p-6 space-y-4 text-xs text-muted-foreground">
         <div className="flex items-center gap-2 font-heading text-sm font-semibold text-foreground">
           <Shield className="h-4 w-4 text-accent-teal" aria-hidden="true" />
           <span>Privacidade, armazenamento e créditos</span>

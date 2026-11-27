@@ -111,7 +111,7 @@ export function QuickCreateModal() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="p-6 sm:max-w-md max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-h-[88dvh] overflow-y-auto p-4 sm:max-w-md sm:p-6">
         <DialogHeader>
           <DialogTitle>Criar no workspace</DialogTitle>
           <DialogDescription>
@@ -212,18 +212,18 @@ export function QuickCreateModal() {
 
           {tab === 'notebook' && (
             <div className="space-y-3 rounded-xl border border-border bg-surface-elevated/40 p-3">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-medium text-muted-foreground">
                   Cor & ícone
                 </span>
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-2 sm:gap-1.5">
                   {NOTEBOOK_COLOR_SWATCHES.slice(0, 6).map((sw) => (
                     <button
                       key={sw.value}
                       type="button"
                       onClick={() => setColor(sw.value)}
                       aria-label={sw.label}
-                      className={`h-5 w-5 rounded-full border transition-transform ${
+                      className={`h-7 w-7 rounded-full border transition-transform sm:h-5 sm:w-5 ${
                         color === sw.value
                           ? 'scale-110 border-foreground'
                           : 'border-border'
@@ -234,14 +234,14 @@ export function QuickCreateModal() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-8 gap-1">
+              <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-8 sm:gap-1">
                 {NOTEBOOK_LUCIDE_ICONS.slice(0, 5).map((ic) => (
                   <button
                     key={ic}
                     type="button"
                     onClick={() => setIcon(ic)}
                     aria-label={`Ícone ${ic}`}
-                    className={`flex h-8 items-center justify-center rounded-lg border ${
+                    className={`flex h-10 items-center justify-center rounded-lg border sm:h-8 ${
                       icon === ic
                         ? 'border-accent-teal bg-accent/40'
                         : 'border-border hover:bg-surface-hover'
@@ -255,7 +255,7 @@ export function QuickCreateModal() {
                     key={em}
                     type="button"
                     onClick={() => setIcon(em)}
-                    className={`flex h-8 items-center justify-center rounded-lg border text-sm ${
+                    className={`flex h-10 items-center justify-center rounded-lg border text-sm sm:h-8 ${
                       icon === em
                         ? 'border-accent-teal bg-accent/40'
                         : 'border-border hover:bg-surface-hover'
@@ -297,15 +297,18 @@ export function QuickCreateModal() {
             </p>
           )}
 
-          <DialogFooter>
+          <DialogFooter className="gap-2 sm:gap-2">
             <Button
               type="button"
               variant="outline"
+              className="h-11 sm:h-10"
               onClick={() => setOpen(false)}
             >
               Cancelar
             </Button>
-            <Button type="submit">Criar</Button>
+            <Button type="submit" className="h-11 sm:h-10">
+              Criar
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>

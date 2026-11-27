@@ -37,7 +37,7 @@ export default function ProgressPage() {
   const metrics = useMemo(() => computeStudyMetrics(data, now), [data, now]);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8 pb-8">
+    <div className="mx-auto max-w-5xl space-y-6 pb-8 sm:space-y-8">
       <div className="space-y-1">
         <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
           Progresso
@@ -47,43 +47,43 @@ export default function ProgressPage() {
         </p>
       </div>
 
-      {/* Top Metrics Strip — Clean divider-separated KPI strip */}
-      <dl className="surface-card grid divide-y divide-border/70 rounded-2xl sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
-        <div className="p-6">
+      {/* Top Metrics Strip — Clean 2x2 mobile / 4-col desktop KPI grid */}
+      <dl className="surface-card grid grid-cols-2 overflow-hidden rounded-2xl lg:grid-cols-4">
+        <div className="border-r border-b border-border/70 p-4 sm:p-6 lg:border-b-0">
           <dt className="text-xs font-medium text-muted-foreground">
             Tempo semanal
           </dt>
-          <dd className="mt-2 font-heading text-3xl font-bold tabular-nums text-foreground">
+          <dd className="mt-2 font-heading text-2xl font-bold tabular-nums text-foreground sm:text-3xl">
             {metrics.weeklyMinutes} min
           </dd>
         </div>
-        <div className="p-6">
+        <div className="border-b border-border/70 p-4 sm:p-6 lg:border-r lg:border-b-0">
           <dt className="text-xs font-medium text-muted-foreground">
             Cartões revistos (7d)
           </dt>
-          <dd className="mt-2 font-heading text-3xl font-bold tabular-nums text-foreground">
+          <dd className="mt-2 font-heading text-2xl font-bold tabular-nums text-foreground sm:text-3xl">
             {metrics.weeklyReviews}
           </dd>
           <p className="mt-1 text-xs tabular-nums text-muted-foreground">
             {metrics.dueCardsCount} pendente(s) hoje
           </p>
         </div>
-        <div className="p-6">
+        <div className="border-r border-border/70 p-4 sm:p-6">
           <dt className="text-xs font-medium text-muted-foreground">
             Páginas aprendidas
           </dt>
-          <dd className="mt-2 font-heading text-3xl font-bold tabular-nums text-foreground">
+          <dd className="mt-2 font-heading text-2xl font-bold tabular-nums text-foreground sm:text-3xl">
             {metrics.learnedPagesCount} / {metrics.totalPagesCount}
           </dd>
           <p className="mt-1 text-xs tabular-nums text-muted-foreground">
             {metrics.sourcesReadyCount} fonte(s) pronta(s)
           </p>
         </div>
-        <div className="p-6">
+        <div className="p-4 sm:p-6">
           <dt className="text-xs font-medium text-muted-foreground">
             Média em quizzes
           </dt>
-          <dd className="mt-2 font-heading text-3xl font-bold tabular-nums text-foreground">
+          <dd className="mt-2 font-heading text-2xl font-bold tabular-nums text-foreground sm:text-3xl">
             {metrics.averageQuizScore !== null
               ? `${metrics.averageQuizScore}%`
               : '—'}
@@ -95,10 +95,10 @@ export default function ProgressPage() {
       </dl>
 
       {/* Weekly Chart + 28-day Activity Calendar */}
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid gap-5 sm:gap-6 lg:grid-cols-3">
         <section
           aria-label="Atividade dos últimos 7 dias"
-          className="surface-card rounded-2xl p-6 lg:col-span-2 space-y-5"
+          className="surface-card min-w-0 rounded-2xl p-5 sm:p-6 lg:col-span-2 space-y-5"
         >
           <div className="flex items-center justify-between">
             <h2 className="font-heading text-sm font-semibold text-foreground">
@@ -106,7 +106,7 @@ export default function ProgressPage() {
             </h2>
           </div>
 
-          <div className="h-60 w-full">
+          <div className="h-52 w-full min-w-0 sm:h-60">
             {mounted ? (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={metrics.dailySeries}>
@@ -158,7 +158,7 @@ export default function ProgressPage() {
 
         <section
           aria-label="Calendário de atividade de 28 dias"
-          className="surface-card rounded-2xl p-6 space-y-5"
+          className="surface-card min-w-0 rounded-2xl p-5 sm:p-6 space-y-5"
         >
           <div>
             <h2 className="font-heading text-sm font-semibold text-foreground">
@@ -199,7 +199,7 @@ export default function ProgressPage() {
       {/* Chronological Activity Log */}
       <section
         aria-label="Histórico cronológico"
-        className="surface-card rounded-2xl p-6 space-y-4"
+        className="surface-card rounded-2xl p-5 sm:p-6 space-y-4"
       >
         <h2 className="font-heading text-sm font-semibold text-foreground">
           Histórico cronológico

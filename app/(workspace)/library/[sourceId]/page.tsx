@@ -55,13 +55,13 @@ export default function SourceDetailPage({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/library"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+          className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Voltar à Biblioteca</span>
         </Link>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
             variant="outline"
@@ -77,7 +77,7 @@ export default function SourceDetailPage({
             }}
           >
             <Sparkles className="h-3.5 w-3.5 text-accent-teal" />
-            <span>Perguntar sobre esta fonte</span>
+            <span>Perguntar à IA</span>
           </Button>
 
           <Button
@@ -96,7 +96,7 @@ export default function SourceDetailPage({
       </div>
 
       {/* Metadata card */}
-      <section className="surface-card rounded-2xl p-7 space-y-5">
+      <section className="surface-card rounded-2xl p-5 sm:p-7 space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3.5">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-elevated">

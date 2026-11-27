@@ -89,11 +89,11 @@ export default function FlashcardDeckPage({
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-8 pb-8">
+    <div className="mx-auto max-w-4xl space-y-6 pb-8 sm:space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/study"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+          className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Voltar à Sala de Estudo</span>
@@ -115,7 +115,7 @@ export default function FlashcardDeckPage({
       {/* Active Review Stage */}
       <section aria-label="Sessão de revisão FSRS">
         {currentCard ? (
-          <div className="surface-card rounded-2xl p-7 sm:p-9 space-y-6">
+          <div className="surface-card rounded-2xl p-5 sm:p-9 space-y-5 sm:space-y-6">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span>Pergunta</span>
               <span className="tabular-nums">
@@ -123,7 +123,7 @@ export default function FlashcardDeckPage({
               </span>
             </div>
 
-            <p className="font-heading text-xl font-semibold leading-relaxed text-foreground">
+            <p className="font-heading text-lg sm:text-xl font-semibold leading-relaxed text-foreground">
               {currentCard.front}
             </p>
 
@@ -132,6 +132,7 @@ export default function FlashcardDeckPage({
                 <Button
                   type="button"
                   size="lg"
+                  className="h-12 w-full sm:h-11 sm:w-auto"
                   onClick={() => setRevealed(true)}
                 >
                   <Eye className="h-4 w-4" aria-hidden="true" />
@@ -139,7 +140,7 @@ export default function FlashcardDeckPage({
                 </Button>
               </div>
             ) : (
-              <div className="space-y-6 border-t border-border/70 pt-6">
+              <div className="space-y-6 border-t border-border/70 pt-5 sm:pt-6">
                 <div>
                   <p className="text-xs font-medium text-muted-foreground">
                     Resposta
@@ -167,7 +168,7 @@ export default function FlashcardDeckPage({
                           key={btn.key}
                           type="button"
                           onClick={() => handleRate(btn.key)}
-                          className="flex flex-col items-center rounded-xl bg-surface-elevated px-4 py-3 text-xs transition-colors hover:bg-surface-hover"
+                          className="flex min-h-[54px] flex-col items-center justify-center rounded-xl bg-surface-elevated px-3 py-3 text-xs transition-colors hover:bg-surface-hover active:bg-surface-hover"
                         >
                           <span className="font-semibold text-foreground">
                             {btn.label}
@@ -199,7 +200,7 @@ export default function FlashcardDeckPage({
       {/* Add Card Form */}
       <form
         onSubmit={handleAddCard}
-        className="surface-card rounded-2xl p-6 space-y-4"
+        className="surface-card rounded-2xl p-5 sm:p-6 space-y-4"
       >
         <h2 className="font-heading text-sm font-semibold text-foreground">
           Adicionar cartão manual
@@ -211,6 +212,7 @@ export default function FlashcardDeckPage({
             onChange={(e) => setFront(e.target.value)}
             placeholder="Frente (pergunta ou conceito)..."
             aria-label="Frente do cartão"
+            className="h-11 sm:h-10"
           />
           <Input
             type="text"
@@ -218,10 +220,15 @@ export default function FlashcardDeckPage({
             onChange={(e) => setBack(e.target.value)}
             placeholder="Verso (resposta)..."
             aria-label="Verso do cartão"
+            className="h-11 sm:h-10"
           />
         </div>
         <div className="flex justify-end">
-          <Button type="submit" disabled={!front.trim() || !back.trim()}>
+          <Button
+            type="submit"
+            className="h-11 w-full sm:h-10 sm:w-auto"
+            disabled={!front.trim() || !back.trim()}
+          >
             <Plus className="h-4 w-4" />
             <span>Adicionar cartão</span>
           </Button>
@@ -229,7 +236,7 @@ export default function FlashcardDeckPage({
       </form>
 
       {/* Card List */}
-      <section className="surface-card rounded-2xl p-6 space-y-3">
+      <section className="surface-card rounded-2xl p-5 sm:p-6 space-y-3">
         <h2 className="font-heading text-sm font-semibold text-foreground">
           Cartões no deck ({cards.length})
         </h2>
@@ -237,9 +244,9 @@ export default function FlashcardDeckPage({
           {cards.map((card) => (
             <li
               key={card.id}
-              className="flex items-start justify-between gap-4 py-3.5 text-xs"
+              className="flex items-start justify-between gap-3 py-3.5 text-xs"
             >
-              <div className="space-y-1">
+              <div className="min-w-0 space-y-1">
                 <p className="font-medium text-foreground">{card.front}</p>
                 <p className="text-muted-foreground">{card.back}</p>
                 <p className="text-[11px] tabular-nums text-muted-foreground">
@@ -254,9 +261,9 @@ export default function FlashcardDeckPage({
                 type="button"
                 onClick={() => deleteFlashcard(card.id)}
                 aria-label="Eliminar cartão"
-                className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:text-danger"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-surface-hover hover:text-danger sm:h-8 sm:w-8"
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <Trash2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
               </button>
             </li>
           ))}

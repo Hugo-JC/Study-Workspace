@@ -130,13 +130,13 @@ export function CommandPalette() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent
         showCloseButton={false}
-        className="top-[18%] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-xl"
+        className="top-[8%] translate-y-0 gap-0 overflow-hidden p-0 sm:top-[18%] sm:max-w-xl"
       >
         <DialogTitle className="sr-only">
           Pesquisa global do workspace
         </DialogTitle>
 
-        <div className="flex items-center gap-3 border-b border-border/80 px-5 py-4">
+        <div className="flex items-center gap-3 border-b border-border/80 px-4 py-3.5 sm:px-5 sm:py-4">
           <Search
             className="h-4 w-4 shrink-0 text-muted-foreground"
             aria-hidden="true"
@@ -152,7 +152,7 @@ export function CommandPalette() {
           />
         </div>
 
-        <div className="max-h-80 overflow-y-auto p-2.5">
+        <div className="max-h-[52dvh] sm:max-h-80 overflow-y-auto p-2.5">
           {results.length === 0 ? (
             <p className="px-4 py-10 text-center text-sm text-muted-foreground">
               Nenhum resultado encontrado para &ldquo;{query}&rdquo;.
@@ -164,7 +164,7 @@ export function CommandPalette() {
                   <button
                     type="button"
                     onClick={() => navigate(item.href)}
-                    className="flex w-full items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       {item.kind === 'notebook' && (
@@ -211,9 +211,9 @@ export function CommandPalette() {
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-border/80 bg-surface-elevated/60 px-5 py-2.5 text-xs text-muted-foreground">
+        <div className="flex items-center justify-between border-t border-border/80 bg-surface-elevated/60 px-4 py-2.5 text-xs text-muted-foreground sm:px-5">
           <span>Navegação rápida pelo workspace</span>
-          <span className="font-mono text-[11px]">ESC para fechar</span>
+          <span className="hidden font-mono text-[11px] sm:inline">ESC para fechar</span>
         </div>
       </DialogContent>
     </Dialog>

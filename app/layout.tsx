@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { DM_Sans, JetBrains_Mono, Lora, Plus_Jakarta_Sans } from 'next/font/google';
 import { WorkspaceProvider } from '@/components/providers/WorkspaceProvider';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -28,6 +28,16 @@ const jetbrainsMono = JetBrains_Mono({
   variable: '--font-mono',
   display: 'swap',
 });
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#FBFBFA' },
+    { media: '(prefers-color-scheme: dark)', color: '#191919' },
+  ],
+};
 
 export const metadata: Metadata = {
   title: 'Study Workspace',

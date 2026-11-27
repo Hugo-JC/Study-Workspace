@@ -12,6 +12,7 @@ import {
   GraduationCap,
   Image as ImageIcon,
   Layers,
+  ListTree,
   Loader2,
   SlidersHorizontal,
   Smile,
@@ -90,6 +91,7 @@ export default function PageDetailRoute({
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
   const [coverPickerOpen, setCoverPickerOpen] = useState(false);
   const [stylePopoverOpen, setStylePopoverOpen] = useState(false);
+  const [mobileOutlineOpen, setMobileOutlineOpen] = useState(false);
 
   // Live outline & document stats
   const [outlineHeadings, setOutlineHeadings] = useState<OutlineHeading[]>(() =>
@@ -238,11 +240,11 @@ export default function PageDetailRoute({
       {/* Optional Notion-style Soft Cover Banner */}
       {coverGradient && (
         <div
-          className="group relative -mx-5 -mt-7 mb-6 h-36 sm:-mx-8 sm:h-44 lg:-mx-12"
+          className="group relative -mx-4 -mt-5 mb-5 h-24 sm:-mx-8 sm:-mt-7 sm:mb-6 sm:h-40 lg:-mx-12"
           style={{ background: coverGradient }}
         >
           <div className="absolute inset-0 bg-gradient-to-b from-transparent to-background/85" />
-          <div className="absolute right-6 bottom-3 flex items-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100">
+          <div className="absolute right-3 bottom-2.5 flex items-center gap-1.5 opacity-100 transition-opacity sm:right-6 sm:bottom-3 md:opacity-0 md:group-hover:opacity-100">
             <button
               type="button"
               onClick={() => {
@@ -250,14 +252,14 @@ export default function PageDetailRoute({
                 setIconPickerOpen(false);
                 setStylePopoverOpen(false);
               }}
-              className="rounded-lg border border-border bg-popover/90 px-2.5 py-1 text-xs font-medium text-foreground backdrop-blur-sm hover:bg-surface-hover"
+              className="min-h-[34px] rounded-lg border border-border bg-popover/95 px-2.5 py-1 text-xs font-medium text-foreground hover:bg-surface-hover"
             >
               Alterar capa
             </button>
             <button
               type="button"
               onClick={() => updatePageMeta(page.id, { cover: null })}
-              className="rounded-lg border border-border bg-popover/90 px-2.5 py-1 text-xs font-medium text-muted-foreground backdrop-blur-sm hover:text-danger"
+              className="min-h-[34px] rounded-lg border border-border bg-popover/95 px-2.5 py-1 text-xs font-medium text-muted-foreground hover:text-danger"
             >
               Remover
             </button>
@@ -270,39 +272,53 @@ export default function PageDetailRoute({
         className={`mx-auto ${containerMaxWidth} space-y-6 transition-[max-width] duration-200`}
       >
         {/* Top Action & Save Status Row */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="min-w-0 max-w-[45%] sm:max-w-none">
             {notebook && (
               <Link
                 href={`/notebooks/${notebook.id}`}
-                className="text-xs text-muted-foreground transition-colors hover:text-foreground"
+                className="block truncate text-xs text-muted-foreground transition-colors hover:text-foreground"
               >
                 ← {notebook.title}
               </Link>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1 sm:gap-1.5">
             <span
               aria-live="polite"
-              className="mr-1 inline-flex items-center gap-1.5 text-xs text-muted-foreground"
+              className="mr-0.5 inline-flex items-center gap-1 text-xs text-muted-foreground"
             >
               {saveStatus === 'saving' && (
                 <>
                   <Loader2 className="h-3.5 w-3.5 animate-spin text-accent-teal" />
-                  <span>A guardar…</span>
+                  <span className="hidden sm:inline">A guardar…</span>
                 </>
               )}
               {saveStatus === 'saved' && (
                 <>
                   <Check className="h-3.5 w-3.5 text-success" />
-                  <span>Guardado</span>
+                  <span className="hidden sm:inline">Guardado</span>
                 </>
               )}
               {saveStatus === 'error' && (
-                <span className="text-danger">Falha ao guardar</span>
+                <span className="text-danger">Erro</span>
               )}
             </span>
+
+            {outlineHeadings.length >= 2 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setMobileOutlineOpen(true)}
+                aria-label="Abrir índice da página"
+                className="xl:hidden"
+              >
+                <ListTree className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Índice</span>
+              </Button>
+            )}
 
             {/* Reading Preferences Popover Button */}
             <div className="relative">
@@ -322,7 +338,7 @@ export default function PageDetailRoute({
               </Button>
 
               {stylePopoverOpen && (
-                <div className="surface-float absolute right-0 top-10 z-30 w-64 rounded-2xl border border-border p-3.5 space-y-3.5 text-xs">
+                <div className="surface-float fixed inset-x-3 top-14 z-30 rounded-2xl border border-border p-4 space-y-3.5 text-xs sm:absolute sm:inset-x-auto sm:right-0 sm:top-10 sm:w-64 sm:p-3.5">
                   <div className="space-y-1.5">
                     <p className="text-[11px] font-medium text-muted-foreground">
                       Tipografia de leitura
@@ -339,7 +355,7 @@ export default function PageDetailRoute({
                           key={f.id}
                           type="button"
                           onClick={() => updatePageMeta(page.id, { font_style: f.id })}
-                          className={`rounded-lg border py-1.5 text-center transition-colors ${f.cls} ${
+                          className={`min-h-[38px] rounded-lg border py-1.5 text-center transition-colors ${f.cls} ${
                             fontStyle === f.id
                               ? 'border-accent-teal/60 bg-accent text-accent-foreground font-semibold'
                               : 'border-border text-foreground hover:bg-surface-hover'
@@ -366,7 +382,7 @@ export default function PageDetailRoute({
                           key={w.id}
                           type="button"
                           onClick={() => updatePageMeta(page.id, { reading_width: w.id })}
-                          className={`rounded-lg border py-1.5 text-center transition-colors ${
+                          className={`min-h-[38px] rounded-lg border py-1.5 text-center transition-colors ${
                             readingWidth === w.id
                               ? 'border-accent-teal/60 bg-accent text-accent-foreground font-semibold'
                               : 'border-border text-foreground hover:bg-surface-hover'
@@ -386,6 +402,7 @@ export default function PageDetailRoute({
               variant="ghost"
               size="sm"
               onClick={handleExportMarkdown}
+              aria-label="Exportar página em Markdown"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Exportar .md</span>
@@ -405,7 +422,8 @@ export default function PageDetailRoute({
               }}
             >
               <Sparkles className="h-3.5 w-3.5 text-accent-teal" aria-hidden="true" />
-              <span>IA desta página</span>
+              <span className="hidden xs:inline sm:inline">IA desta página</span>
+              <span className="sm:hidden">IA</span>
             </Button>
           </div>
         </div>
@@ -428,7 +446,7 @@ export default function PageDetailRoute({
               </button>
             )}
 
-            <div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground opacity-65 transition-opacity group-hover/header:opacity-100">
+            <div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground opacity-90 transition-opacity md:opacity-65 md:group-hover/header:opacity-100">
               {!page.icon && (
                 <button
                   type="button"
@@ -436,7 +454,7 @@ export default function PageDetailRoute({
                     setIconPickerOpen((v) => !v);
                     setCoverPickerOpen(false);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 transition-colors hover:bg-surface-hover hover:text-foreground"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 py-1 transition-colors hover:bg-surface-hover hover:text-foreground"
                 >
                   <Smile className="h-3.5 w-3.5" />
                   <span>Adicionar ícone</span>
@@ -449,7 +467,7 @@ export default function PageDetailRoute({
                     setCoverPickerOpen((v) => !v);
                     setIconPickerOpen(false);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 transition-colors hover:bg-surface-hover hover:text-foreground"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 py-1 transition-colors hover:bg-surface-hover hover:text-foreground"
                 >
                   <ImageIcon className="h-3.5 w-3.5" />
                   <span>Adicionar capa</span>
@@ -459,23 +477,33 @@ export default function PageDetailRoute({
 
             {/* Icon Picker Popover */}
             {iconPickerOpen && (
-              <div className="surface-float absolute left-0 top-12 z-30 w-64 rounded-2xl border border-border p-3 space-y-2.5">
+              <div className="surface-float fixed inset-x-3 top-20 z-30 rounded-2xl border border-border p-3.5 space-y-2.5 sm:absolute sm:inset-x-auto sm:left-0 sm:top-12 sm:w-64 sm:p-3">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-medium text-muted-foreground">
                     Ícone da página
                   </span>
-                  {page.icon && (
+                  <div className="flex items-center gap-2">
+                    {page.icon && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          updatePageMeta(page.id, { icon: null });
+                          setIconPickerOpen(false);
+                        }}
+                        className="text-[11px] text-muted-foreground hover:text-danger"
+                      >
+                        Remover
+                      </button>
+                    )}
                     <button
                       type="button"
-                      onClick={() => {
-                        updatePageMeta(page.id, { icon: null });
-                        setIconPickerOpen(false);
-                      }}
-                      className="text-[11px] text-muted-foreground hover:text-danger"
+                      onClick={() => setIconPickerOpen(false)}
+                      aria-label="Fechar seletor de ícone"
+                      className="sm:hidden text-muted-foreground"
                     >
-                      Remover
+                      <X className="h-4 w-4" />
                     </button>
-                  )}
+                  </div>
                 </div>
                 <div className="grid grid-cols-6 gap-1.5">
                   {PAGE_EMOJI_ICONS.map((emoji) => (
@@ -486,7 +514,7 @@ export default function PageDetailRoute({
                         updatePageMeta(page.id, { icon: emoji });
                         setIconPickerOpen(false);
                       }}
-                      className={`flex h-9 items-center justify-center rounded-lg text-lg transition-colors hover:bg-surface-hover ${
+                      className={`flex h-10 sm:h-9 items-center justify-center rounded-lg text-lg transition-colors hover:bg-surface-hover ${
                         page.icon === emoji ? 'bg-surface-hover ring-1 ring-accent-teal/60' : ''
                       }`}
                     >
@@ -499,23 +527,33 @@ export default function PageDetailRoute({
 
             {/* Cover Picker Popover */}
             {coverPickerOpen && (
-              <div className="surface-float absolute left-0 top-12 z-30 w-72 rounded-2xl border border-border p-3 space-y-2.5">
+              <div className="surface-float fixed inset-x-3 top-20 z-30 rounded-2xl border border-border p-3.5 space-y-2.5 sm:absolute sm:inset-x-auto sm:left-0 sm:top-12 sm:w-72 sm:p-3">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-medium text-muted-foreground">
                     Capa editorial
                   </span>
-                  {page.cover && (
+                  <div className="flex items-center gap-2">
+                    {page.cover && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          updatePageMeta(page.id, { cover: null });
+                          setCoverPickerOpen(false);
+                        }}
+                        className="text-[11px] text-muted-foreground hover:text-danger"
+                      >
+                        Sem capa
+                      </button>
+                    )}
                     <button
                       type="button"
-                      onClick={() => {
-                        updatePageMeta(page.id, { cover: null });
-                        setCoverPickerOpen(false);
-                      }}
-                      className="text-[11px] text-muted-foreground hover:text-danger"
+                      onClick={() => setCoverPickerOpen(false)}
+                      aria-label="Fechar seletor de capa"
+                      className="sm:hidden text-muted-foreground"
                     >
-                      Sem capa
+                      <X className="h-4 w-4" />
                     </button>
-                  )}
+                  </div>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   {COVER_PRESETS.map((preset) => (
@@ -533,10 +571,10 @@ export default function PageDetailRoute({
                       }`}
                     >
                       <div
-                        className="h-9 w-full"
+                        className="h-10 sm:h-9 w-full"
                         style={{ background: preset.gradient }}
                       />
-                      <span className="block truncate px-2 py-1 text-[11px] text-foreground">
+                      <span className="block truncate px-2 py-1.5 text-[11px] text-foreground">
                         {preset.label}
                       </span>
                     </button>
@@ -753,10 +791,12 @@ export default function PageDetailRoute({
         )}
       </div>
 
-      {/* Floating Right-Margin Document Outline Minimap */}
+      {/* Floating Right-Margin Document Outline Minimap + Mobile Bottom Sheet */}
       <DocumentOutlineMinimap
         headings={outlineHeadings}
         editorContainerRef={editorWrapRef}
+        mobileOpen={mobileOutlineOpen}
+        onMobileOpenChange={setMobileOutlineOpen}
       />
     </div>
   );

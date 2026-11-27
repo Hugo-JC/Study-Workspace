@@ -190,7 +190,7 @@ export default function StudyRoomPage() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8 pb-8">
+    <div className="mx-auto max-w-5xl space-y-6 pb-8 sm:space-y-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
@@ -201,8 +201,12 @@ export default function StudyRoomPage() {
           </p>
         </div>
 
-        <Tabs value={tab} onValueChange={(v) => setTab(v as StudyTab)}>
-          <TabsList>
+        <Tabs
+          value={tab}
+          onValueChange={(v) => setTab(v as StudyTab)}
+          className="w-full sm:w-auto"
+        >
+          <TabsList className="grid h-10 w-full grid-cols-3 sm:inline-flex sm:h-9 sm:w-auto">
             <TabsTrigger value="overview">Visão geral</TabsTrigger>
             <TabsTrigger value="flashcards">Flashcards</TabsTrigger>
             <TabsTrigger value="quizzes">Quizzes</TabsTrigger>
@@ -215,8 +219,8 @@ export default function StudyRoomPage() {
 
       {/* Tab: Overview */}
       {tab === 'overview' && (
-        <div className="grid gap-6 md:grid-cols-2">
-          <section className="surface-card rounded-2xl p-6 space-y-5">
+        <div className="grid gap-5 md:grid-cols-2 sm:gap-6">
+          <section className="surface-card rounded-2xl p-5 sm:p-6 space-y-4 sm:space-y-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <Layers className="h-4 w-4 text-accent-teal" />
@@ -263,7 +267,7 @@ export default function StudyRoomPage() {
             )}
           </section>
 
-          <section className="surface-card rounded-2xl p-6 space-y-5">
+          <section className="surface-card rounded-2xl p-5 sm:p-6 space-y-4 sm:space-y-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <GraduationCap className="h-4 w-4 text-accent-teal" />
@@ -320,7 +324,7 @@ export default function StudyRoomPage() {
 
       {/* AI Draft Generator Bar */}
       {tab !== 'overview' && originOptions.length > 0 && (
-        <section className="surface-card rounded-2xl p-6 space-y-4">
+        <section className="surface-card rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">
               <Sparkles className="h-4 w-4 shrink-0 text-accent-teal" />
@@ -334,12 +338,12 @@ export default function StudyRoomPage() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
               <select
                 value={genOriginKey || originOptions[0]?.key || ''}
                 onChange={(e) => setGenOriginKey(e.target.value)}
                 aria-label="Material de origem para geração"
-                className="h-9 rounded-xl border border-input bg-surface-elevated/60 px-3 text-xs text-foreground focus:outline-none"
+                className="h-11 w-full rounded-xl border border-input bg-surface-elevated/60 px-3 text-xs text-foreground focus:outline-none sm:h-9 sm:w-auto sm:max-w-[240px]"
               >
                 {originOptions.map((o) => (
                   <option key={o.key} value={o.key}>
@@ -351,6 +355,7 @@ export default function StudyRoomPage() {
               <Button
                 type="button"
                 size="sm"
+                className="h-11 w-full whitespace-nowrap sm:h-9 sm:w-auto"
                 disabled={genBusy}
                 onClick={() =>
                   void handleRunAiGenerate(
@@ -498,7 +503,7 @@ export default function StudyRoomPage() {
         <div className="space-y-5">
           <form
             onSubmit={handleCreateDeck}
-            className="surface-card flex flex-wrap items-center gap-2 rounded-2xl p-2.5"
+            className="surface-card flex flex-col gap-2 rounded-2xl p-3 sm:flex-row sm:items-center sm:p-2.5"
           >
             <input
               type="text"
@@ -506,13 +511,13 @@ export default function StudyRoomPage() {
               onChange={(e) => setDeckTitle(e.target.value)}
               placeholder="Nome do novo deck..."
               aria-label="Nome do novo deck"
-              className="min-w-[180px] flex-1 bg-transparent px-3 py-1.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
+              className="h-10 w-full flex-1 bg-transparent px-3 py-1.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none sm:h-9 sm:min-w-[180px]"
             />
             <select
               value={deckNotebookId}
               onChange={(e) => setDeckNotebookId(e.target.value)}
               aria-label="Caderno associado ao deck"
-              className="h-9 rounded-xl bg-surface-elevated px-3 text-xs text-foreground focus:outline-none"
+              className="h-10 w-full rounded-xl bg-surface-elevated px-3 text-xs text-foreground focus:outline-none sm:h-9 sm:w-auto"
             >
               <option value="">Sem caderno</option>
               {data.notebooks.map((nb) => (
@@ -521,13 +526,18 @@ export default function StudyRoomPage() {
                 </option>
               ))}
             </select>
-            <Button type="submit" size="sm" disabled={!deckTitle.trim()}>
+            <Button
+              type="submit"
+              size="sm"
+              className="h-10 w-full whitespace-nowrap sm:h-9 sm:w-auto"
+              disabled={!deckTitle.trim()}
+            >
               <Plus className="h-3.5 w-3.5" />
               <span>Criar deck</span>
             </Button>
           </form>
 
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
             {data.decks.map((deck) => {
               const due = dueCountByDeck.get(deck.id) || 0;
               const total = data.flashcards.filter(
@@ -537,7 +547,7 @@ export default function StudyRoomPage() {
                 <Link
                   key={deck.id}
                   href={`/study/flashcards/${deck.id}`}
-                  className="surface-card rounded-2xl p-6 transition-colors hover:bg-surface-elevated/80"
+                  className="surface-card rounded-2xl p-5 sm:p-6 transition-colors hover:bg-surface-elevated/80"
                 >
                   <div className="flex items-center justify-between">
                     <Layers className="h-4 w-4 text-accent-teal" />
@@ -560,9 +570,9 @@ export default function StudyRoomPage() {
 
       {/* Tab: Quizzes */}
       {tab === 'quizzes' && (
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2 sm:gap-5">
           {data.quizzes.length === 0 ? (
-            <div className="surface-card rounded-2xl p-10 text-center text-xs text-muted-foreground sm:col-span-2">
+            <div className="surface-card rounded-2xl p-8 sm:p-10 text-center text-xs text-muted-foreground sm:col-span-2">
               Usa o gerador acima para criar o teu primeiro quiz a partir das tuas notas.
             </div>
           ) : (
@@ -576,23 +586,23 @@ export default function StudyRoomPage() {
               return (
                 <div
                   key={quiz.id}
-                  className="surface-card flex flex-col justify-between rounded-2xl p-6"
+                  className="surface-card flex flex-col justify-between rounded-2xl p-5 sm:p-6"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <Link
                       href={`/study/quizzes/${quiz.id}`}
-                      className="flex items-center gap-2.5 font-heading text-base font-semibold text-foreground hover:text-accent-teal"
+                      className="flex min-w-0 items-center gap-2.5 font-heading text-base font-semibold text-foreground hover:text-accent-teal"
                     >
                       <FileQuestion className="h-4 w-4 shrink-0 text-accent-teal" />
-                      <span>{quiz.title}</span>
+                      <span className="truncate">{quiz.title}</span>
                     </Link>
                     <button
                       type="button"
                       onClick={() => deleteQuiz(quiz.id)}
                       aria-label={`Eliminar quiz ${quiz.title}`}
-                      className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:text-danger"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-surface-hover hover:text-danger sm:h-8 sm:w-8"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                     </button>
                   </div>
                   <div className="mt-5 flex items-center justify-between text-xs text-muted-foreground">

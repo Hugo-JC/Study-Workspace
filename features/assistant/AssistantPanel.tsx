@@ -618,9 +618,9 @@ export function AssistantPanel({
             </div>
           </div>
 
-          {/* Streamlined Context Mode Bar (no boxed sub-container) */}
+          {/* Streamlined Context Mode Bar (scrollable cleanly on narrow phones) */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1">
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
               {(
                 ['general', 'page', 'notebook', 'selected_sources'] as ContextMode[]
               ).map((mode) => (
@@ -628,7 +628,7 @@ export function AssistantPanel({
                   key={mode}
                   type="button"
                   onClick={() => switchMode(mode)}
-                  className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
+                  className={`min-h-[34px] shrink-0 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
                     effectiveMode === mode
                       ? 'bg-accent text-accent-foreground'
                       : 'text-muted-foreground hover:bg-surface-hover hover:text-foreground'
@@ -979,7 +979,7 @@ export function AssistantPanel({
                         type="button"
                         onClick={() => void handleCopy(msg.id, msg.content)}
                         aria-label="Copiar resposta"
-                        className="rounded-lg p-1.5 transition-colors hover:bg-surface-hover hover:text-foreground"
+                        className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg p-1.5 transition-colors hover:bg-surface-hover hover:text-foreground"
                       >
                         {copiedId === msg.id ? (
                           <Check className="h-3.5 w-3.5 text-success" />
@@ -991,7 +991,7 @@ export function AssistantPanel({
                         type="button"
                         onClick={handleRetryLast}
                         aria-label="Tentar novamente"
-                        className="rounded-lg p-1.5 transition-colors hover:bg-surface-hover hover:text-foreground"
+                        className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg p-1.5 transition-colors hover:bg-surface-hover hover:text-foreground"
                       >
                         <RotateCcw className="h-3.5 w-3.5" />
                       </button>
@@ -1003,7 +1003,7 @@ export function AssistantPanel({
                           })
                         }
                         aria-label="Avaliar positivamente"
-                        className={`rounded-lg p-1.5 transition-colors hover:bg-surface-hover ${
+                        className={`flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg p-1.5 transition-colors hover:bg-surface-hover ${
                           msg.feedback === 'up'
                             ? 'text-success'
                             : 'hover:text-foreground'
@@ -1019,7 +1019,7 @@ export function AssistantPanel({
                           })
                         }
                         aria-label="Avaliar negativamente"
-                        className={`rounded-lg p-1.5 transition-colors hover:bg-surface-hover ${
+                        className={`flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg p-1.5 transition-colors hover:bg-surface-hover ${
                           msg.feedback === 'down'
                             ? 'text-danger'
                             : 'hover:text-foreground'

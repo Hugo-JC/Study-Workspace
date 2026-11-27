@@ -53,6 +53,12 @@ import {
   X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
+import {
+  useIsCoarsePointer,
+  useIsMobile,
+  useVirtualKeyboardState,
+} from '@/hooks/use-mobile';
 import {
   computeDocumentStats,
   extractHeadingsFromTipTap,
@@ -128,6 +134,8 @@ interface HoveredBlockInfo {
   text: string;
 }
 
+type MobileSheetType = null | 'blocks' | 'block_actions' | 'color' | 'ai' | 'link';
+
 export function PageEditor({
   pageId,
   pageTitle,
@@ -139,6 +147,12 @@ export function PageEditor({
   onOutlineChange,
   onStatsChange,
 }: PageEditorProps) {
+  const isMobile = useIsMobile();
+  const isCoarsePointer = useIsCoarsePointer();
+  const isTouchMode = isMobile || isCoarsePointer;
+  const { open: keyboardOpen, offsetBottom: keyboardOffset } =
+    useVirtualKeyboardState();
+
   const versionRef = useRef(version);
   useEffect(() => {
     versionRef.current = version;
@@ -153,7 +167,8 @@ export function PageEditor({
   const [slashPos, setSlashPos] = useState<FloatingPos>({ top: 80, left: 0 });
   const [slashActiveIdx, setSlashActiveIdx] = useState(0);
 
-  // Selection-only Bubble Toolbar state
+  // Editor focus & Selection-only Bubble Toolbar state
+  const [editorFocused, setEditorFocused] = useState(false);
   const [selectedText, setSelectedText] = useState('');
   const [bubblePos, setBubblePos] = useState<FloatingPos | null>(null);
   const [bubbleTurnIntoOpen, setBubbleTurnIntoOpen] = useState(false);
@@ -162,11 +177,22 @@ export function PageEditor({
   const [linkPopoverOpen, setLinkPopoverOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
 
+  // Mobile Touch Sheet state
+  const [mobileSheet, setMobileSheet] = useState<MobileSheetType>(null);
+  const mobileSheetRef = useRef<MobileSheetType>(null);
+  useEffect(() => {
+    mobileSheetRef.current = mobileSheet;
+  }, [mobileSheet]);
+  const dockInteractingRef = useRef(false);
+  const [mobileBlockTarget, setMobileBlockTarget] =
+    useState<HoveredBlockInfo | null>(null);
+  const [mobileTurnExpanded, setMobileTurnExpanded] = useState(false);
+
   // Image modal/inline input (triggered via Slash menu)
   const [imagePopoverOpen, setImagePopoverOpen] = useState(false);
   const [imageUrl, setImageUrl] = useState('');
 
-  // Hover block margin handles (+ / ⋮⋮)
+  // Hover block margin handles (+ / ⋮⋮) for fine-pointer desktop
   const [hoveredBlock, setHoveredBlock] = useState<HoveredBlockInfo | null>(null);
   const [blockMenuOpen, setBlockMenuOpen] = useState(false);
   const [blockMenuFilter, setBlockMenuFilter] = useState('');
@@ -238,12 +264,23 @@ export function PageEditor({
         CodeBlockLowlight.configure({ lowlight }),
         CalloutExtension,
         Placeholder.configure({
-          placeholder: 'Escreve aqui ou digita "/" para inserir blocos...',
+          placeholder: 'Escreve aqui ou usa "/" ou + Bloco para inserir blocos...',
         }),
       ],
       content: initialContent,
       onCreate: ({ editor: ed }) => {
         syncDerivedMetadata(ed.getJSON() as TipTapNode, ed.getText());
+      },
+      onFocus: () => {
+        setEditorFocused(true);
+      },
+      onBlur: () => {
+        // Keep mobile dock alive if a touch sheet is open or dock button was just tapped
+        setTimeout(() => {
+          setEditorFocused((prev) =>
+            mobileSheetRef.current || dockInteractingRef.current ? prev : false
+          );
+        }, 180);
       },
       onUpdate: ({ editor: ed }) => {
         const json = ed.getJSON() as TipTapNode;
@@ -286,17 +323,21 @@ export function PageEditor({
           const text = ed.state.doc.textBetween(from, to, ' ').trim();
           if (text.length > 0) {
             setSelectedText(text);
-            try {
-              const startCoords = ed.view.coordsAtPos(from);
-              const endCoords = ed.view.coordsAtPos(to);
-              const midX = (startCoords.left + endCoords.right) / 2;
-              const clampedLeft = Math.max(
-                16,
-                Math.min(midX - 210, window.innerWidth - 450)
-              );
-              const top = Math.max(72, startCoords.top - 50);
-              setBubblePos({ top, left: clampedLeft });
-            } catch {
+            if (!isTouchMode) {
+              try {
+                const startCoords = ed.view.coordsAtPos(from);
+                const endCoords = ed.view.coordsAtPos(to);
+                const midX = (startCoords.left + endCoords.right) / 2;
+                const clampedLeft = Math.max(
+                  16,
+                  Math.min(midX - 210, window.innerWidth - 450)
+                );
+                const top = Math.max(72, startCoords.top - 50);
+                setBubblePos({ top, left: clampedLeft });
+              } catch {
+                setBubblePos(null);
+              }
+            } else {
               setBubblePos(null);
             }
             return;
@@ -313,7 +354,7 @@ export function PageEditor({
     [pageId]
   );
 
-  // Close menus on outside click / Escape
+  // Close desktop menus on Escape
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -323,6 +364,7 @@ export function PageEditor({
         setBubbleColorOpen(false);
         setBubbleAiOpen(false);
         setLinkPopoverOpen(false);
+        setMobileSheet(null);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -543,9 +585,56 @@ export function PageEditor({
     return () => window.removeEventListener('keydown', handleSlashKeys, true);
   }, [slashOpen, slashItems, slashActiveIdx, removeSlashTrigger]);
 
-  // Track hovered top-level ProseMirror block for + and ⋮⋮ margin handles
+  // Helper to resolve current cursor block (used for mobile Touch Block Actions without hover)
+  const getActiveTopBlockInfo = useCallback((): HoveredBlockInfo | null => {
+    if (!editor || editor.isDestroyed) return null;
+    try {
+      const { $from } = editor.state.selection;
+      if ($from.depth < 1) return null;
+      const topNode = $from.node(1);
+      const topStart = $from.before(1);
+      const name = topNode.type.name;
+      const typeLabel =
+        name === 'heading'
+          ? `Título ${topNode.attrs?.level ?? 1}`
+          : name === 'bulletList'
+            ? 'Lista'
+            : name === 'orderedList'
+              ? 'Lista numerada'
+              : name === 'taskList'
+                ? 'Tarefas'
+                : name === 'blockquote'
+                  ? 'Citação'
+                  : name === 'codeBlock'
+                    ? 'Código'
+                    : name === 'table'
+                      ? 'Tabela'
+                      : name === 'callout'
+                        ? 'Destaque'
+                        : 'Texto';
+      return {
+        pos: topStart,
+        nodeSize: topNode.nodeSize,
+        top: 0,
+        typeLabel,
+        text: topNode.textContent.trim(),
+      };
+    } catch {
+      return null;
+    }
+  }, [editor]);
+
+  // Track hovered top-level ProseMirror block ONLY on desktop fine pointers (zero overhead on mobile)
   const handleCanvasMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!editor || editor.isDestroyed || blockMenuOpen || !wrapperRef.current) return;
+    if (
+      isTouchMode ||
+      !editor ||
+      editor.isDestroyed ||
+      blockMenuOpen ||
+      !wrapperRef.current
+    ) {
+      return;
+    }
     const proseMirrorEl = wrapperRef.current.querySelector('.ProseMirror');
     if (!proseMirrorEl) return;
 
@@ -599,12 +688,14 @@ export function PageEditor({
   };
 
   const runAiAction = async (action: AIActionType, customInputText?: string) => {
-    const targetText = (customInputText ?? selectedText).trim();
+    const fallbackBlockText = getActiveTopBlockInfo()?.text ?? '';
+    const targetText = (customInputText ?? (selectedText || fallbackBlockText)).trim();
     if (!targetText || aiBusy) return;
     setAiBusy(true);
     setAiError(null);
     setAiDraft(null);
     setBubbleAiOpen(false);
+    setMobileSheet(null);
     try {
       const res = await fetch('/api/ai/editor-action', {
         method: 'POST',
@@ -665,6 +756,7 @@ export function PageEditor({
     }
     setLinkUrl('');
     setLinkPopoverOpen(false);
+    setMobileSheet(null);
   };
 
   const applyImage = (e: React.FormEvent) => {
@@ -710,9 +802,10 @@ export function PageEditor({
       .insertContentAt(block.pos + block.nodeSize, node.toJSON())
       .run();
     setBlockMenuOpen(false);
+    setMobileSheet(null);
   };
 
-  const deleteHoveredBlock = (block: HoveredBlockInfo) => {
+  const deleteBlock = (block: HoveredBlockInfo) => {
     editor
       .chain()
       .focus()
@@ -720,6 +813,7 @@ export function PageEditor({
       .run();
     setBlockMenuOpen(false);
     setHoveredBlock(null);
+    setMobileSheet(null);
   };
 
   const moveBlock = (block: HoveredBlockInfo, direction: 'up' | 'down') => {
@@ -748,6 +842,7 @@ export function PageEditor({
         .run();
     }
     setBlockMenuOpen(false);
+    setMobileSheet(null);
   };
 
   const copyActiveCodeBlock = () => {
@@ -790,17 +885,24 @@ export function PageEditor({
     { label: 'Código', Icon: FileCode2, run: () => editor.chain().focus().toggleCodeBlock().run() },
   ];
 
+  const showMobileTouchDock =
+    isTouchMode && (editorFocused || selectedText.length > 0 || mobileSheet !== null);
+
   return (
     <div
       ref={wrapperRef}
-      onMouseMove={handleCanvasMouseMove}
-      onMouseLeave={() => {
-        if (!blockMenuOpen) setHoveredBlock(null);
-      }}
+      onMouseMove={!isTouchMode ? handleCanvasMouseMove : undefined}
+      onMouseLeave={
+        !isTouchMode
+          ? () => {
+              if (!blockMenuOpen) setHoveredBlock(null);
+            }
+          : undefined
+      }
       className="relative"
     >
-      {/* Left Margin Hover Block Handles (+ and ⋮⋮) */}
-      {hoveredBlock && !slashOpen && (
+      {/* Desktop Left Margin Hover Block Handles (+ and ⋮⋮) */}
+      {!isTouchMode && hoveredBlock && !slashOpen && (
         <div
           style={{ top: hoveredBlock.top }}
           className="absolute -left-11 z-10 hidden items-center gap-0.5 sm:flex"
@@ -830,8 +932,8 @@ export function PageEditor({
         </div>
       )}
 
-      {/* Notion-style Block Actions Menu (opened via ⋮⋮) */}
-      {blockMenuOpen && hoveredBlock && (
+      {/* Desktop Notion-style Block Actions Menu (opened via ⋮⋮) */}
+      {!isTouchMode && blockMenuOpen && hoveredBlock && (
         <div
           style={{ top: hoveredBlock.top + 26, left: -12 }}
           role="menu"
@@ -932,7 +1034,7 @@ export function PageEditor({
 
             <button
               type="button"
-              onClick={() => deleteHoveredBlock(hoveredBlock)}
+              onClick={() => deleteBlock(hoveredBlock)}
               className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-danger hover:bg-danger/10"
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -1018,8 +1120,8 @@ export function PageEditor({
         </div>
       )}
 
-      {/* Selection-Only Floating Bubble Toolbar (Strictly hidden until text is selected) */}
-      {selectedText && bubblePos && (
+      {/* Desktop Selection-Only Floating Bubble Toolbar (Strictly hidden until text is selected) */}
+      {!isTouchMode && selectedText && bubblePos && (
         <div
           role="toolbar"
           aria-label="Formatação da seleção"
@@ -1313,9 +1415,9 @@ export function PageEditor({
       {imagePopoverOpen && (
         <form
           onSubmit={applyImage}
-          className="surface-card mb-4 flex items-center gap-2 rounded-xl p-2.5 text-xs"
+          className="surface-card mb-4 flex flex-wrap items-center gap-2 rounded-xl p-3 text-xs"
         >
-          <ImageIcon className="h-4 w-4 text-muted-foreground" />
+          <ImageIcon className="h-4 w-4 text-muted-foreground shrink-0" />
           <input
             type="url"
             autoFocus
@@ -1323,23 +1425,25 @@ export function PageEditor({
             onChange={(e) => setImageUrl(e.target.value)}
             placeholder="Cola o URL da imagem (https://...)"
             aria-label="URL da imagem"
-            className="flex-1 bg-transparent px-2 py-1 text-sm text-foreground focus:outline-none"
+            className="min-w-[180px] flex-1 bg-transparent px-2 py-1 text-sm text-foreground focus:outline-none"
           />
-          <Button type="submit" size="xs">
-            Inserir
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            onClick={() => setImagePopoverOpen(false)}
-          >
-            Cancelar
-          </Button>
+          <div className="flex items-center gap-1.5">
+            <Button type="submit" size="sm">
+              Inserir
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setImagePopoverOpen(false)}
+            >
+              Cancelar
+            </Button>
+          </div>
         </form>
       )}
 
-      {/* AI Draft Output Panel (only shown after invoking an AI action on selection) */}
+      {/* AI Draft Output Panel (only shown after invoking an AI action) */}
       {(aiDraft || aiError) && (
         <div className="surface-card mb-5 rounded-2xl border border-border p-4 space-y-3">
           <div className="flex items-center justify-between">
@@ -1354,9 +1458,9 @@ export function PageEditor({
                 setAiError(null);
               }}
               aria-label="Fechar sugestão"
-              className="rounded-lg p-1 text-muted-foreground hover:text-foreground"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground"
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="h-4 w-4" />
             </button>
           </div>
 
@@ -1410,44 +1514,44 @@ export function PageEditor({
 
       {/* Contextual Table Quick Controls (only shown when cursor is inside a table) */}
       {inTable && (
-        <div className="mb-3 flex flex-wrap items-center gap-1.5 rounded-xl border border-border bg-surface/90 px-2.5 py-1.5 text-xs">
+        <div className="mb-3 flex flex-wrap items-center gap-1.5 rounded-xl border border-border bg-surface/95 px-2.5 py-2 text-xs">
           <span className="mr-1 text-[11px] font-medium text-muted-foreground">
             Tabela:
           </span>
           <button
             type="button"
             onClick={() => editor.chain().focus().addRowAfter().run()}
-            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-foreground hover:bg-surface-hover"
+            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 py-1 text-foreground hover:bg-surface-hover"
           >
-            <Rows className="h-3 w-3 text-accent-teal" />
+            <Rows className="h-3.5 w-3.5 text-accent-teal" />
             <span>+ Linha</span>
           </button>
           <button
             type="button"
             onClick={() => editor.chain().focus().addColumnAfter().run()}
-            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-foreground hover:bg-surface-hover"
+            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 py-1 text-foreground hover:bg-surface-hover"
           >
-            <Columns className="h-3 w-3 text-accent-teal" />
+            <Columns className="h-3.5 w-3.5 text-accent-teal" />
             <span>+ Coluna</span>
           </button>
           <button
             type="button"
             onClick={() => editor.chain().focus().deleteRow().run()}
-            className="rounded-lg px-2 py-1 text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+            className="min-h-[36px] rounded-lg px-2.5 py-1 text-muted-foreground hover:bg-surface-hover hover:text-foreground"
           >
             − Linha
           </button>
           <button
             type="button"
             onClick={() => editor.chain().focus().deleteColumn().run()}
-            className="rounded-lg px-2 py-1 text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+            className="min-h-[36px] rounded-lg px-2.5 py-1 text-muted-foreground hover:bg-surface-hover hover:text-foreground"
           >
             − Coluna
           </button>
           <button
             type="button"
             onClick={() => editor.chain().focus().deleteTable().run()}
-            className="ml-auto rounded-lg px-2 py-1 text-danger hover:bg-danger/10"
+            className="ml-auto min-h-[36px] rounded-lg px-2.5 py-1 text-danger hover:bg-danger/10"
           >
             Apagar tabela
           </button>
@@ -1460,16 +1564,16 @@ export function PageEditor({
           <button
             type="button"
             onClick={copyActiveCodeBlock}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1 text-xs text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-muted-foreground hover:bg-surface-hover hover:text-foreground"
           >
             {codeCopied ? (
               <>
-                <Check className="h-3 w-3 text-success" />
+                <Check className="h-3.5 w-3.5 text-success" />
                 <span>Copiado</span>
               </>
             ) : (
               <>
-                <Copy className="h-3 w-3" />
+                <Copy className="h-3.5 w-3.5" />
                 <span>Copiar código</span>
               </>
             )}
@@ -1477,15 +1581,23 @@ export function PageEditor({
         </div>
       )}
 
-      {/* Slash Menu (Grouped, Caret-Positioned, with Shortcut Hints + Live Preview) */}
+      {/* Slash Menu (Desktop caret-positioned OR Mobile bottom-docked above keyboard/nav) */}
       {slashOpen && slashItems.length > 0 && (
         <div
           role="listbox"
           aria-label="Menu de blocos"
-          style={{ top: slashPos.top, left: slashPos.left }}
-          className="absolute z-40 flex items-start gap-2"
+          style={
+            isTouchMode
+              ? { bottom: keyboardOpen ? keyboardOffset + 60 : undefined }
+              : { top: slashPos.top, left: slashPos.left }
+          }
+          className={
+            isTouchMode
+              ? 'fixed inset-x-3 bottom-[calc(4.6rem+env(safe-area-inset-bottom))] z-50 md:hidden'
+              : 'absolute z-40 flex items-start gap-2'
+          }
         >
-          <div className="surface-float max-h-80 w-72 overflow-y-auto rounded-2xl border border-border p-1.5">
+          <div className="surface-float max-h-[45dvh] w-full overflow-y-auto rounded-2xl border border-border p-1.5 sm:max-h-80 sm:w-72">
             {slashGroups.map((group) => {
               const groupItems = slashItems.filter((i) => i.group === group);
               if (groupItems.length === 0) return null;
@@ -1507,7 +1619,7 @@ export function PageEditor({
                           removeSlashTrigger();
                           item.run();
                         }}
-                        className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs transition-colors ${
+                        className={`flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-sm sm:min-h-0 sm:py-1.5 sm:text-xs transition-colors ${
                           isActive
                             ? 'bg-surface-hover text-foreground font-medium'
                             : 'text-foreground/90 hover:bg-surface-hover/70'
@@ -1515,7 +1627,7 @@ export function PageEditor({
                       >
                         <span className="flex items-center gap-2.5">
                           <Icon
-                            className="h-3.5 w-3.5 text-muted-foreground"
+                            className="h-4 w-4 sm:h-3.5 sm:w-3.5 text-muted-foreground"
                             aria-hidden="true"
                           />
                           <span>{item.label}</span>
@@ -1531,14 +1643,20 @@ export function PageEditor({
                 </div>
               );
             })}
-            <div className="mt-1 flex items-center justify-between border-t border-border px-2.5 pt-1.5 pb-0.5 text-[10px] text-muted-foreground">
-              <span>Fechar menu</span>
-              <kbd className="font-mono">esc</kbd>
+            <div className="mt-1 flex items-center justify-between border-t border-border px-2.5 pt-1.5 pb-1 text-[11px] text-muted-foreground">
+              <button
+                type="button"
+                onClick={() => setSlashOpen(false)}
+                className="font-medium text-foreground"
+              >
+                Fechar
+              </button>
+              <kbd className="hidden font-mono sm:inline">esc</kbd>
             </div>
           </div>
 
-          {/* Live Preview Card (desktop) */}
-          {activeSlashItem && (
+          {/* Live Preview Card (desktop only) */}
+          {!isTouchMode && activeSlashItem && (
             <div className="surface-float hidden w-52 rounded-2xl border border-border p-3 md:block">
               <div className="mb-2 rounded-xl border border-border/60 bg-background/80 p-3">
                 <p className="font-heading text-sm font-semibold text-foreground">
@@ -1563,6 +1681,495 @@ export function PageEditor({
       <div className={`tiptap-editor ${fontClass} py-2`}>
         <EditorContent editor={editor} />
       </div>
+
+      {/* MOBILE INNOVATION: Thumb-Zone Touch Formatting & Block Dock */}
+      {showMobileTouchDock && !slashOpen && (
+        <div
+          role="toolbar"
+          aria-label="Barra tátil do editor"
+          onTouchStart={() => {
+            dockInteractingRef.current = true;
+            setTimeout(() => {
+              dockInteractingRef.current = false;
+            }, 380);
+          }}
+          style={
+            keyboardOpen
+              ? { bottom: `${keyboardOffset + 6}px` }
+              : undefined
+          }
+          className={`surface-float fixed inset-x-2 z-40 rounded-2xl border border-border px-1.5 py-1 md:hidden ${
+            !keyboardOpen
+              ? 'bottom-[calc(4.15rem+env(safe-area-inset-bottom))]'
+              : ''
+          }`}
+        >
+          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => setMobileSheet('blocks')}
+              className="inline-flex h-10 shrink-0 items-center gap-1 rounded-xl bg-surface-elevated px-2.5 text-xs font-semibold text-foreground active:bg-surface-hover"
+            >
+              <Plus className="h-3.5 w-3.5 text-accent-teal" />
+              <span>Bloco</span>
+            </button>
+
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                setMobileBlockTarget(getActiveTopBlockInfo());
+                setMobileTurnExpanded(false);
+                setMobileSheet('block_actions');
+              }}
+              aria-label="Ações do bloco atual"
+              className="inline-flex h-10 shrink-0 items-center gap-1 rounded-xl px-2.5 text-xs font-medium text-foreground active:bg-surface-hover"
+            >
+              <GripVertical className="h-3.5 w-3.5 text-muted-foreground" />
+              <span>{currentBlockLabel}</span>
+            </button>
+
+            <span className="h-5 w-px shrink-0 bg-border" aria-hidden="true" />
+
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => editor.chain().focus().toggleBold().run()}
+              aria-label="Negrito"
+              aria-pressed={editor.isActive('bold')}
+              className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                editor.isActive('bold')
+                  ? 'bg-accent text-accent-foreground'
+                  : 'text-foreground active:bg-surface-hover'
+              }`}
+            >
+              <Bold className="h-4 w-4" />
+            </button>
+
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => editor.chain().focus().toggleItalic().run()}
+              aria-label="Itálico"
+              aria-pressed={editor.isActive('italic')}
+              className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                editor.isActive('italic')
+                  ? 'bg-accent text-accent-foreground'
+                  : 'text-foreground active:bg-surface-hover'
+              }`}
+            >
+              <Italic className="h-4 w-4" />
+            </button>
+
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => editor.chain().focus().toggleUnderline().run()}
+              aria-label="Sublinhado"
+              aria-pressed={editor.isActive('underline')}
+              className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                editor.isActive('underline')
+                  ? 'bg-accent text-accent-foreground'
+                  : 'text-foreground active:bg-surface-hover'
+              }`}
+            >
+              <UnderlineIcon className="h-4 w-4" />
+            </button>
+
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => editor.chain().focus().toggleTaskList().run()}
+              aria-label="Lista de tarefas"
+              aria-pressed={editor.isActive('taskList')}
+              className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                editor.isActive('taskList')
+                  ? 'bg-accent text-accent-foreground'
+                  : 'text-foreground active:bg-surface-hover'
+              }`}
+            >
+              <CheckSquare className="h-4 w-4" />
+            </button>
+
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => setMobileSheet('color')}
+              aria-label="Cor e realce"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-bold text-foreground active:bg-surface-hover"
+            >
+              <span className="underline decoration-accent-teal decoration-2 underline-offset-2">
+                A
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                setLinkUrl(editor.getAttributes('link').href || 'https://');
+                setMobileSheet('link');
+              }}
+              aria-label="Inserir ligação"
+              aria-pressed={editor.isActive('link')}
+              className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                editor.isActive('link')
+                  ? 'bg-accent text-accent-foreground'
+                  : 'text-foreground active:bg-surface-hover'
+              }`}
+            >
+              <Link2 className="h-4 w-4" />
+            </button>
+
+            <button
+              type="button"
+              disabled={aiBusy}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => setMobileSheet('ai')}
+              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-accent px-3 text-xs font-semibold text-accent-foreground whitespace-nowrap"
+            >
+              {aiBusy ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Sparkles className="h-3.5 w-3.5" />
+              )}
+              <span>IA</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                editor.commands.blur();
+                setEditorFocused(false);
+              }}
+              aria-label="Ocultar barra de edição"
+              className="inline-flex h-10 w-9 shrink-0 items-center justify-center rounded-xl text-muted-foreground active:bg-surface-hover"
+            >
+              <ChevronDown className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Touch Block Picker Sheet (+ Bloco) */}
+      <Sheet
+        open={mobileSheet === 'blocks'}
+        onOpenChange={(open) => !open && setMobileSheet(null)}
+      >
+        <SheetContent
+          side="bottom"
+          className="max-h-[72dvh] rounded-t-3xl p-0 pb-[env(safe-area-inset-bottom)]"
+        >
+          <div className="mx-auto mt-2.5 h-1.5 w-10 rounded-full bg-border" />
+          <div className="border-b border-border/70 px-5 py-3.5">
+            <SheetTitle className="text-sm font-semibold">
+              Inserir bloco
+            </SheetTitle>
+          </div>
+          <div className="overflow-y-auto p-3 space-y-3">
+            {slashGroups.map((group) => {
+              const groupItems = slashItems.filter((i) => i.group === group);
+              return (
+                <div key={group} className="space-y-1">
+                  <p className="px-2 text-[11px] font-medium text-muted-foreground">
+                    {group}
+                  </p>
+                  <div className="grid grid-cols-1 gap-1">
+                    {groupItems.map((item) => {
+                      const Icon = item.Icon;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            setMobileSheet(null);
+                            item.run();
+                          }}
+                          className="flex min-h-[48px] w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-surface-hover active:bg-surface-hover"
+                        >
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-elevated">
+                            <Icon className="h-4 w-4 text-accent-teal" />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-medium text-foreground">
+                              {item.label}
+                            </p>
+                            <p className="truncate text-xs text-muted-foreground">
+                              {item.description}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      {/* Mobile Touch Block Actions Sheet (⋮⋮ Bloco atual) */}
+      <Sheet
+        open={mobileSheet === 'block_actions'}
+        onOpenChange={(open) => !open && setMobileSheet(null)}
+      >
+        <SheetContent
+          side="bottom"
+          className="max-h-[75dvh] rounded-t-3xl p-0 pb-[env(safe-area-inset-bottom)]"
+        >
+          <div className="mx-auto mt-2.5 h-1.5 w-10 rounded-full bg-border" />
+          <div className="border-b border-border/70 px-5 py-3.5">
+            <SheetTitle className="text-sm font-semibold">
+              Bloco: {mobileBlockTarget?.typeLabel || currentBlockLabel}
+            </SheetTitle>
+          </div>
+          <div className="overflow-y-auto p-3 space-y-1 text-sm">
+            <button
+              type="button"
+              onClick={() => setMobileTurnExpanded((v) => !v)}
+              className="flex min-h-[46px] w-full items-center justify-between rounded-xl px-3.5 text-foreground hover:bg-surface-hover"
+            >
+              <span className="flex items-center gap-3">
+                <Type className="h-4 w-4 text-muted-foreground" />
+                <span>Transformar em</span>
+              </span>
+              <ChevronDown
+                className={`h-4 w-4 text-muted-foreground transition-transform ${
+                  mobileTurnExpanded ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            {mobileTurnExpanded && (
+              <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-surface-elevated p-2">
+                {turnOptions.map((opt) => {
+                  const Icon = opt.Icon;
+                  return (
+                    <button
+                      key={opt.label}
+                      type="button"
+                      onClick={() => {
+                        if (mobileBlockTarget) selectBlockRange(mobileBlockTarget);
+                        opt.run();
+                        setMobileSheet(null);
+                      }}
+                      className="flex min-h-[42px] items-center gap-2 rounded-lg px-2.5 text-xs font-medium text-foreground hover:bg-surface-hover"
+                    >
+                      <Icon className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                      <span className="truncate">{opt.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setMobileSheet('color')}
+              className="flex min-h-[46px] w-full items-center gap-3 rounded-xl px-3.5 text-foreground hover:bg-surface-hover"
+            >
+              <Paintbrush className="h-4 w-4 text-muted-foreground" />
+              <span>Cor e realce</span>
+            </button>
+
+            {mobileBlockTarget && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => duplicateBlock(mobileBlockTarget)}
+                  className="flex min-h-[46px] w-full items-center gap-3 rounded-xl px-3.5 text-foreground hover:bg-surface-hover"
+                >
+                  <Copy className="h-4 w-4 text-muted-foreground" />
+                  <span>Duplicar bloco</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => moveBlock(mobileBlockTarget, 'up')}
+                  className="flex min-h-[46px] w-full items-center gap-3 rounded-xl px-3.5 text-foreground hover:bg-surface-hover"
+                >
+                  <ArrowUp className="h-4 w-4 text-muted-foreground" />
+                  <span>Mover para cima</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => moveBlock(mobileBlockTarget, 'down')}
+                  className="flex min-h-[46px] w-full items-center gap-3 rounded-xl px-3.5 text-foreground hover:bg-surface-hover"
+                >
+                  <ArrowDown className="h-4 w-4 text-muted-foreground" />
+                  <span>Mover para baixo</span>
+                </button>
+                {mobileBlockTarget.text && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      selectBlockRange(mobileBlockTarget);
+                      void runAiAction('improve', mobileBlockTarget.text);
+                    }}
+                    className="flex min-h-[46px] w-full items-center gap-3 rounded-xl px-3.5 text-accent-teal hover:bg-surface-hover"
+                  >
+                    <Sparkles className="h-4 w-4" />
+                    <span>Pedir à IA sobre este bloco</span>
+                  </button>
+                )}
+                <div className="my-1 h-px bg-border" />
+                <button
+                  type="button"
+                  onClick={() => deleteBlock(mobileBlockTarget)}
+                  className="flex min-h-[46px] w-full items-center gap-3 rounded-xl px-3.5 text-danger hover:bg-danger/10"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  <span>Excluir bloco</span>
+                </button>
+              </>
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      {/* Mobile Touch Color Sheet */}
+      <Sheet
+        open={mobileSheet === 'color'}
+        onOpenChange={(open) => !open && setMobileSheet(null)}
+      >
+        <SheetContent
+          side="bottom"
+          className="max-h-[65dvh] rounded-t-3xl p-0 pb-[env(safe-area-inset-bottom)]"
+        >
+          <div className="mx-auto mt-2.5 h-1.5 w-10 rounded-full bg-border" />
+          <div className="border-b border-border/70 px-5 py-3.5">
+            <SheetTitle className="text-sm font-semibold">
+              Cor do texto e realce
+            </SheetTitle>
+          </div>
+          <div className="overflow-y-auto p-4 space-y-4">
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-muted-foreground">
+                Cor do texto
+              </p>
+              <div className="grid grid-cols-5 gap-2">
+                {EDITOR_TEXT_COLORS.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    aria-label={c.label}
+                    onClick={() => {
+                      editor.chain().focus().setTextColor(c.value).run();
+                      setMobileSheet(null);
+                    }}
+                    className="flex h-11 items-center justify-center rounded-xl border border-border text-sm font-bold hover:bg-surface-hover"
+                    style={{ color: c.swatch }}
+                  >
+                    A
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-muted-foreground">
+                Realce (fundo)
+              </p>
+              <div className="grid grid-cols-5 gap-2">
+                {EDITOR_HIGHLIGHT_COLORS.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    aria-label={c.label}
+                    onClick={() => {
+                      editor.chain().focus().setTextHighlight(c.value).run();
+                      setMobileSheet(null);
+                    }}
+                    className="flex h-11 items-center justify-center rounded-xl border border-border"
+                    style={{ backgroundColor: c.swatch }}
+                  >
+                    {c.value === null && (
+                      <X className="h-4 w-4 text-muted-foreground" />
+                    )}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      {/* Mobile Touch AI Skills Sheet */}
+      <Sheet
+        open={mobileSheet === 'ai'}
+        onOpenChange={(open) => !open && setMobileSheet(null)}
+      >
+        <SheetContent
+          side="bottom"
+          className="max-h-[68dvh] rounded-t-3xl p-0 pb-[env(safe-area-inset-bottom)]"
+        >
+          <div className="mx-auto mt-2.5 h-1.5 w-10 rounded-full bg-border" />
+          <div className="flex items-center gap-2 border-b border-border/70 px-5 py-3.5">
+            <Sparkles className="h-4 w-4 text-accent-teal" />
+            <SheetTitle className="text-sm font-semibold">
+              {selectedText ? 'Habilidades IA na seleção' : 'Habilidades IA no bloco atual'}
+            </SheetTitle>
+          </div>
+          <div className="overflow-y-auto p-3 space-y-1">
+            {AI_ACTIONS.map((act) => (
+              <button
+                key={act.id}
+                type="button"
+                onClick={() => void runAiAction(act.id)}
+                className="flex min-h-[48px] w-full flex-col justify-center rounded-xl px-4 py-2 text-left hover:bg-surface-hover active:bg-surface-hover"
+              >
+                <span className="text-sm font-medium text-foreground">
+                  {act.label}
+                </span>
+                <span className="text-xs text-muted-foreground">{act.hint}</span>
+              </button>
+            ))}
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      {/* Mobile Touch Link Sheet */}
+      <Sheet
+        open={mobileSheet === 'link'}
+        onOpenChange={(open) => !open && setMobileSheet(null)}
+      >
+        <SheetContent
+          side="bottom"
+          className="rounded-t-3xl p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
+        >
+          <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-border" />
+          <SheetTitle className="mb-3 text-sm font-semibold">
+            Inserir ou editar ligação
+          </SheetTitle>
+          <form onSubmit={applyLink} className="space-y-3">
+            <input
+              type="url"
+              autoFocus
+              value={linkUrl}
+              onChange={(e) => setLinkUrl(e.target.value)}
+              placeholder="https://exemplo.com"
+              aria-label="URL da ligação"
+              className="h-11 w-full rounded-xl border border-input bg-surface-elevated px-3.5 text-sm text-foreground focus:outline-none focus:border-accent-teal"
+            />
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="flex-1 h-11"
+                onClick={() => {
+                  editor.chain().focus().unsetLink().run();
+                  setMobileSheet(null);
+                }}
+              >
+                Remover
+              </Button>
+              <Button type="submit" className="flex-1 h-11">
+                Aplicar
+              </Button>
+            </div>
+          </form>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

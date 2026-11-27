@@ -180,6 +180,17 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: contain;
+}
+
+button,
+a,
+select,
+input,
+textarea,
+[role="button"] {
+  touch-action: manipulation;
 }
 
 h1,
@@ -197,6 +208,7 @@ h4,
 .surface-card {
   background-color: var(--surface);
   box-shadow: var(--shadow-card);
+  contain: layout style;
 }
 
 .surface-float {
@@ -206,6 +218,26 @@ h4,
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  :root {
+    --shadow-card: 0 0 0 1px rgba(55, 53, 47, 0.08);
+    --shadow-float: 0 6px 18px -4px rgba(15, 15, 15, 0.14), 0 0 0 1px rgba(55, 53, 47, 0.1);
+  }
+  .dark {
+    --shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.08);
+    --shadow-float: 0 10px 24px -6px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.1);
+  }
 }
 
 /* Subtle custom scrollbars for reading focus */
@@ -435,6 +467,31 @@ h4,
   border: 1px solid var(--border);
   border-radius: 0.5rem;
   background-color: transparent;
+}
+
+@media (max-width: 767px) {
+  .tiptap-editor .ProseMirror {
+    min-height: 320px;
+    font-size: 0.975rem;
+    line-height: 1.7;
+  }
+  .tiptap-editor.tiptap-font-serif .ProseMirror {
+    font-size: 1rem;
+  }
+  .tiptap-editor .ProseMirror h1 {
+    font-size: 1.5rem;
+    margin-top: 1.65rem;
+  }
+  .tiptap-editor .ProseMirror h2 {
+    font-size: 1.25rem;
+    margin-top: 1.35rem;
+  }
+  .tiptap-editor .ProseMirror table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    table-layout: auto;
+  }
 }
 
 .tiptap-editor .ProseMirror th,

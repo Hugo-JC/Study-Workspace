@@ -98,10 +98,10 @@ export default function QuizAttemptPage({
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-7 pb-8">
+    <div className="mx-auto max-w-3xl space-y-6 pb-8 sm:space-y-7">
       <Link
         href="/study"
-        className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
         <span>Voltar à Sala de Estudo</span>
@@ -117,7 +117,7 @@ export default function QuizAttemptPage({
       </div>
 
       {submittedRecord && (
-        <div className="surface-card flex flex-wrap items-center justify-between gap-4 rounded-2xl p-6">
+        <div className="surface-card flex flex-col gap-4 rounded-2xl p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <div>
             <p className="text-xs text-muted-foreground">
               Resultado desta tentativa
@@ -126,14 +126,19 @@ export default function QuizAttemptPage({
               {submittedRecord.score}%
             </p>
           </div>
-          <Button type="button" variant="outline" onClick={resetAttempt}>
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 w-full sm:h-10 sm:w-auto"
+            onClick={resetAttempt}
+          >
             <RotateCcw className="h-4 w-4" />
             <span>Nova tentativa</span>
           </Button>
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
         {questions.map((qq, idx) => {
           const result = submittedRecord?.details.find(
             (d) => d.question_id === qq.id
@@ -141,7 +146,7 @@ export default function QuizAttemptPage({
           return (
             <div
               key={qq.id}
-              className="surface-card rounded-2xl p-6 space-y-4"
+              className="surface-card rounded-2xl p-5 sm:p-6 space-y-4"
             >
               <div className="flex items-start justify-between gap-2">
                 <p className="text-sm font-semibold text-foreground">
@@ -165,6 +170,7 @@ export default function QuizAttemptPage({
                   }
                   placeholder="Escreve a tua resposta..."
                   aria-label={`Resposta à pergunta ${idx + 1}`}
+                  className="h-11 sm:h-10"
                 />
               ) : (
                 <div className="space-y-2">
@@ -173,7 +179,7 @@ export default function QuizAttemptPage({
                     return (
                       <label
                         key={opt}
-                        className={`flex cursor-pointer items-center gap-3 rounded-xl px-4 py-3 text-xs font-medium transition-colors ${
+                        className={`flex min-h-[48px] cursor-pointer items-center gap-3 rounded-xl px-4 py-3 text-sm sm:text-xs font-medium transition-colors ${
                           selected
                             ? 'bg-accent text-accent-foreground'
                             : 'bg-surface-elevated/60 text-foreground hover:bg-surface-hover'
@@ -187,6 +193,7 @@ export default function QuizAttemptPage({
                           onChange={() =>
                             setAnswers((prev) => ({ ...prev, [qq.id]: opt }))
                           }
+                          className="h-4 w-4 shrink-0"
                         />
                         <span>{opt}</span>
                       </label>
@@ -209,7 +216,11 @@ export default function QuizAttemptPage({
 
         {!submittedRecord && questions.length > 0 && (
           <div className="flex justify-end">
-            <Button type="submit" size="lg">
+            <Button
+              type="submit"
+              size="lg"
+              className="h-12 w-full sm:h-11 sm:w-auto"
+            >
               Submeter respostas
             </Button>
           </div>
@@ -217,7 +228,7 @@ export default function QuizAttemptPage({
       </form>
 
       {attempts.length > 0 && (
-        <section className="surface-card rounded-2xl p-6 space-y-3">
+        <section className="surface-card rounded-2xl p-5 sm:p-6 space-y-3">
           <h2 className="font-heading text-sm font-semibold text-foreground">
             Histórico de tentativas
           </h2>

@@ -48,12 +48,12 @@ export function StudyTimerBar() {
   };
 
   return (
-    <div className="surface-card flex flex-col gap-3 rounded-2xl px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex items-center gap-3.5">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-elevated">
+    <div className="surface-card flex flex-col gap-3 rounded-2xl px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+      <div className="flex items-center gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-elevated">
           <Clock className="h-4 w-4 text-accent-teal" aria-hidden="true" />
         </span>
-        <div>
+        <div className="min-w-0">
           <p className="text-xs font-semibold text-foreground">
             Sessão de estudo explícita
           </p>
@@ -67,14 +67,14 @@ export function StudyTimerBar() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
         {!activeTimer ? (
           <>
             <select
               value={selectedNotebookId}
               onChange={(e) => setSelectedNotebookId(e.target.value)}
               aria-label="Caderno da sessão de estudo"
-              className="h-9 rounded-xl border border-input bg-surface-elevated/60 px-3 text-xs text-foreground focus:outline-none"
+              className="h-11 w-full rounded-xl border border-input bg-surface-elevated/60 px-3 text-xs text-foreground focus:outline-none sm:h-9 sm:w-auto"
             >
               <option value="">Estudo geral</option>
               {data.notebooks.map((nb) => (
@@ -86,6 +86,7 @@ export function StudyTimerBar() {
             <Button
               type="button"
               size="sm"
+              className="h-11 w-full whitespace-nowrap sm:h-9 sm:w-auto"
               onClick={() => {
                 setLastSummary(null);
                 startStudySession({
@@ -98,8 +99,8 @@ export function StudyTimerBar() {
             </Button>
           </>
         ) : (
-          <>
-            <span className="rounded-xl bg-surface-elevated px-3 py-1.5 font-mono text-sm font-semibold tabular-nums text-foreground">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="flex h-10 items-center rounded-xl bg-surface-elevated px-3.5 font-mono text-sm font-semibold tabular-nums text-foreground sm:h-9">
               {formatTimer(elapsedSeconds)}
             </span>
             {activeTimer.status === 'active' ? (
@@ -107,6 +108,7 @@ export function StudyTimerBar() {
                 type="button"
                 variant="outline"
                 size="sm"
+                className="h-10 flex-1 whitespace-nowrap sm:h-9 sm:flex-initial"
                 onClick={pauseStudySession}
               >
                 <Pause className="h-3.5 w-3.5" />
@@ -117,6 +119,7 @@ export function StudyTimerBar() {
                 type="button"
                 variant="outline"
                 size="sm"
+                className="h-10 flex-1 whitespace-nowrap sm:h-9 sm:flex-initial"
                 onClick={resumeStudySession}
               >
                 <Play className="h-3.5 w-3.5" />
@@ -126,6 +129,7 @@ export function StudyTimerBar() {
             <Button
               type="button"
               size="sm"
+              className="h-10 flex-1 whitespace-nowrap sm:h-9 sm:flex-initial"
               onClick={() => {
                 const finished = finishStudySession();
                 if (finished) {
@@ -138,7 +142,7 @@ export function StudyTimerBar() {
               <Square className="h-3.5 w-3.5" />
               <span>Terminar</span>
             </Button>
-          </>
+          </div>
         )}
       </div>
     </div>

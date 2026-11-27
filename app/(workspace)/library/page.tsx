@@ -163,14 +163,14 @@ export default function LibraryPage() {
           aria-label="Selecionar ficheiros para importar"
         />
 
-        <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+        <div className="flex flex-col items-stretch justify-between gap-4 sm:flex-row sm:items-center">
           <div className="flex items-center gap-3.5">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-surface-elevated">
               <Upload className="h-4 w-4 text-accent-teal" aria-hidden="true" />
             </div>
             <div>
               <p className="text-sm font-medium text-foreground">
-                Arrasta ficheiros para aqui ou seleciona do computador
+                Seleciona ou arrasta documentos para importar
               </p>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 PDF textual, TXT e Markdown · Máximo 15 MB por ficheiro
@@ -178,12 +178,12 @@ export default function LibraryPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <select
               value={targetNotebookId}
               onChange={(e) => setTargetNotebookId(e.target.value)}
               aria-label="Associar ao caderno ao importar"
-              className="h-10 rounded-xl border border-input bg-surface-elevated/60 px-3 text-xs text-foreground focus:outline-none"
+              className="h-11 sm:h-10 rounded-xl border border-input bg-surface-elevated/60 px-3 text-xs text-foreground focus:outline-none"
             >
               <option value="">Sem caderno associado</option>
               {data.notebooks.map((nb) => (
@@ -196,6 +196,7 @@ export default function LibraryPage() {
               type="button"
               variant="outline"
               onClick={() => fileInputRef.current?.click()}
+              className="h-11 sm:h-10"
             >
               Escolher ficheiro
             </Button>
@@ -210,12 +211,12 @@ export default function LibraryPage() {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-2.5">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
         <select
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value as 'all' | SourceType)}
           aria-label="Filtrar por tipo"
-          className="h-9 rounded-xl border border-input bg-surface px-3 text-xs text-foreground focus:outline-none"
+          className="h-10 sm:h-9 rounded-xl border border-input bg-surface px-3 text-xs text-foreground focus:outline-none"
         >
           <option value="all">Todos os formatos</option>
           <option value="pdf">PDF</option>
@@ -224,10 +225,24 @@ export default function LibraryPage() {
         </select>
 
         <select
+          value={statusFilter}
+          onChange={(e) =>
+            setStatusFilter(e.target.value as 'all' | SourceProcessingStatus)
+          }
+          aria-label="Filtrar por estado"
+          className="h-10 sm:h-9 rounded-xl border border-input bg-surface px-3 text-xs text-foreground focus:outline-none"
+        >
+          <option value="all">Todos os estados</option>
+          <option value="ready">Pronto</option>
+          <option value="failed">Falhou</option>
+          <option value="unsupported">Não suportado</option>
+        </select>
+
+        <select
           value={notebookFilter}
           onChange={(e) => setNotebookFilter(e.target.value)}
           aria-label="Filtrar por caderno"
-          className="h-9 rounded-xl border border-input bg-surface px-3 text-xs text-foreground focus:outline-none"
+          className="col-span-2 h-10 sm:col-span-1 sm:h-9 rounded-xl border border-input bg-surface px-3 text-xs text-foreground focus:outline-none"
         >
           <option value="all">Todos os cadernos</option>
           {data.notebooks.map((nb) => (
@@ -236,25 +251,11 @@ export default function LibraryPage() {
             </option>
           ))}
         </select>
-
-        <select
-          value={statusFilter}
-          onChange={(e) =>
-            setStatusFilter(e.target.value as 'all' | SourceProcessingStatus)
-          }
-          aria-label="Filtrar por estado"
-          className="h-9 rounded-xl border border-input bg-surface px-3 text-xs text-foreground focus:outline-none"
-        >
-          <option value="all">Todos os estados</option>
-          <option value="ready">Pronto</option>
-          <option value="failed">Falhou</option>
-          <option value="unsupported">Não suportado</option>
-        </select>
       </div>
 
       {/* Sources list */}
       {filteredSources.length === 0 ? (
-        <div className="surface-card rounded-2xl p-12 text-center space-y-2.5">
+        <div className="surface-card rounded-2xl p-10 sm:p-12 text-center space-y-2.5">
           <FolderOpen
             className="mx-auto h-6 w-6 text-muted-foreground"
             aria-hidden="true"
@@ -267,74 +268,130 @@ export default function LibraryPage() {
           </p>
         </div>
       ) : (
-        <div className="surface-card overflow-hidden rounded-2xl">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-border/70 bg-surface-elevated/60 text-muted-foreground">
-                <tr>
-                  <th className="px-5 py-3.5 font-medium">Nome</th>
-                  <th className="px-4 py-3.5 font-medium">Formato</th>
-                  <th className="px-4 py-3.5 font-medium">Cadernos</th>
-                  <th className="px-4 py-3.5 font-medium">Estado</th>
-                  <th className="px-4 py-3.5 font-medium">Tamanho</th>
-                  <th className="px-4 py-3.5 font-medium">Data</th>
-                  <th className="px-5 py-3.5 text-right font-medium">Ações</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/60">
-                {filteredSources.map((src) => {
-                  const nbNames = src.notebook_ids
-                    .map((id) => data.notebooks.find((n) => n.id === id)?.title)
-                    .filter(Boolean);
-                  return (
-                    <tr
-                      key={src.id}
-                      className="transition-colors hover:bg-surface-elevated/50"
-                    >
-                      <td className="px-5 py-3.5">
-                        <Link
-                          href={`/library/${src.id}`}
-                          className="inline-flex items-center gap-2.5 font-medium text-foreground hover:text-accent-teal"
-                        >
-                          <FileText
-                            className="h-4 w-4 shrink-0 text-muted-foreground"
-                            aria-hidden="true"
-                          />
-                          <span className="max-w-[240px] truncate">{src.title}</span>
-                        </Link>
-                      </td>
-                      <td className="px-4 py-3.5 font-mono uppercase text-muted-foreground">
-                        {src.source_type}
-                      </td>
-                      <td className="px-4 py-3.5 text-muted-foreground">
-                        {nbNames.length > 0 ? nbNames.join(', ') : '—'}
-                      </td>
-                      <td className="px-4 py-3.5">
+        <>
+          {/* Mobile Touch Cards */}
+          <div className="space-y-2.5 md:hidden">
+            {filteredSources.map((src) => {
+              const nbNames = src.notebook_ids
+                .map((id) => data.notebooks.find((n) => n.id === id)?.title)
+                .filter(Boolean);
+              return (
+                <div
+                  key={src.id}
+                  className="surface-card flex items-start justify-between gap-3 rounded-2xl p-4"
+                >
+                  <Link
+                    href={`/library/${src.id}`}
+                    className="flex min-w-0 flex-1 items-start gap-3"
+                  >
+                    <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-elevated">
+                      <FileText
+                        className="h-4 w-4 text-accent-teal"
+                        aria-hidden="true"
+                      />
+                    </span>
+                    <div className="min-w-0 space-y-1">
+                      <p className="truncate text-sm font-semibold text-foreground">
+                        {src.title}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
+                        <span className="font-mono uppercase">{src.source_type}</span>
+                        <span aria-hidden="true">·</span>
                         <SourceStatusLabel status={src.processing_status} />
-                      </td>
-                      <td className="px-4 py-3.5 tabular-nums text-muted-foreground">
-                        {formatBytes(src.size_bytes)}
-                      </td>
-                      <td className="px-4 py-3.5 tabular-nums text-muted-foreground">
-                        <FormattedDate date={src.created_at} pattern="d MMM yyyy" />
-                      </td>
-                      <td className="px-5 py-3.5 text-right">
-                        <button
-                          type="button"
-                          onClick={() => deleteSource(src.id)}
-                          aria-label={`Remover fonte ${src.title}`}
-                          className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-surface-hover hover:text-danger"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                        <span aria-hidden="true">·</span>
+                        <span className="tabular-nums">{formatBytes(src.size_bytes)}</span>
+                      </div>
+                      {nbNames.length > 0 && (
+                        <p className="truncate text-[11px] text-muted-foreground">
+                          {nbNames.join(', ')}
+                        </p>
+                      )}
+                    </div>
+                  </Link>
+
+                  <button
+                    type="button"
+                    onClick={() => deleteSource(src.id)}
+                    aria-label={`Remover fonte ${src.title}`}
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-muted-foreground hover:bg-surface-hover hover:text-danger"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              );
+            })}
           </div>
-        </div>
+
+          {/* Desktop Table */}
+          <div className="surface-card hidden overflow-hidden rounded-2xl md:block">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-border/70 bg-surface-elevated/60 text-muted-foreground">
+                  <tr>
+                    <th className="px-5 py-3.5 font-medium">Nome</th>
+                    <th className="px-4 py-3.5 font-medium">Formato</th>
+                    <th className="px-4 py-3.5 font-medium">Cadernos</th>
+                    <th className="px-4 py-3.5 font-medium">Estado</th>
+                    <th className="px-4 py-3.5 font-medium">Tamanho</th>
+                    <th className="px-4 py-3.5 font-medium">Data</th>
+                    <th className="px-5 py-3.5 text-right font-medium">Ações</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border/60">
+                  {filteredSources.map((src) => {
+                    const nbNames = src.notebook_ids
+                      .map((id) => data.notebooks.find((n) => n.id === id)?.title)
+                      .filter(Boolean);
+                    return (
+                      <tr
+                        key={src.id}
+                        className="transition-colors hover:bg-surface-elevated/50"
+                      >
+                        <td className="px-5 py-3.5">
+                          <Link
+                            href={`/library/${src.id}`}
+                            className="inline-flex items-center gap-2.5 font-medium text-foreground hover:text-accent-teal"
+                          >
+                            <FileText
+                              className="h-4 w-4 shrink-0 text-muted-foreground"
+                              aria-hidden="true"
+                            />
+                            <span className="max-w-[240px] truncate">{src.title}</span>
+                          </Link>
+                        </td>
+                        <td className="px-4 py-3.5 font-mono uppercase text-muted-foreground">
+                          {src.source_type}
+                        </td>
+                        <td className="px-4 py-3.5 text-muted-foreground">
+                          {nbNames.length > 0 ? nbNames.join(', ') : '—'}
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <SourceStatusLabel status={src.processing_status} />
+                        </td>
+                        <td className="px-4 py-3.5 tabular-nums text-muted-foreground">
+                          {formatBytes(src.size_bytes)}
+                        </td>
+                        <td className="px-4 py-3.5 tabular-nums text-muted-foreground">
+                          <FormattedDate date={src.created_at} pattern="d MMM yyyy" />
+                        </td>
+                        <td className="px-5 py-3.5 text-right">
+                          <button
+                            type="button"
+                            onClick={() => deleteSource(src.id)}
+                            aria-label={`Remover fonte ${src.title}`}
+                            className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-surface-hover hover:text-danger"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
       )}
     </div>
   );

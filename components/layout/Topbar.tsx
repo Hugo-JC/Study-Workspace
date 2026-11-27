@@ -70,55 +70,63 @@ export function Topbar() {
   };
 
   return (
-    <header className="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-border/80 bg-background/85 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+    <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border/80 bg-background px-2.5 sm:px-6 md:h-14 md:bg-background/85 md:backdrop-blur-md lg:px-8">
       {/* Left: Mobile trigger + Breadcrumbs */}
-      <div className="flex min-w-0 items-center gap-3">
+      <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-3">
         <Button
           type="button"
-          variant="outline"
-          size="icon-sm"
+          variant="ghost"
+          size="icon"
           onClick={() => setMobileNavOpen(true)}
           aria-label="Abrir navegação"
-          className="md:hidden"
+          className="h-10 w-10 shrink-0 md:hidden"
         >
-          <Menu className="h-4 w-4" />
+          <Menu className="h-5 w-5" />
         </Button>
 
-        <nav aria-label="Localização atual" className="flex min-w-0 items-center gap-2 text-sm">
-          {breadcrumb.map((item, idx) => (
-            <span key={item.href} className="flex min-w-0 items-center gap-2">
-              {idx > 0 && (
-                <span className="text-muted-foreground/50" aria-hidden="true">
-                  /
-                </span>
-              )}
-              <Link
-                href={item.href}
-                className={`truncate whitespace-nowrap transition-colors ${
-                  idx === breadcrumb.length - 1
-                    ? 'font-heading font-semibold text-foreground'
-                    : 'text-muted-foreground hover:text-foreground'
+        <nav aria-label="Localização atual" className="flex min-w-0 items-center gap-1.5 sm:gap-2 text-sm">
+          {breadcrumb.map((item, idx) => {
+            const isLast = idx === breadcrumb.length - 1;
+            return (
+              <span
+                key={item.href}
+                className={`min-w-0 items-center gap-1.5 sm:gap-2 ${
+                  isLast ? 'flex' : 'hidden sm:flex'
                 }`}
               >
-                {item.label}
-              </Link>
-            </span>
-          ))}
+                {idx > 0 && (
+                  <span className="hidden text-muted-foreground/50 sm:inline" aria-hidden="true">
+                    /
+                  </span>
+                )}
+                <Link
+                  href={item.href}
+                  className={`truncate whitespace-nowrap transition-colors ${
+                    isLast
+                      ? 'font-heading font-semibold text-foreground'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              </span>
+            );
+          })}
         </nav>
       </div>
 
       {/* Right actions */}
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1 sm:gap-2">
         <Button
           type="button"
-          variant="outline"
-          size="sm"
+          variant="ghost"
+          size="icon"
           onClick={() => setCommandPaletteOpen(true)}
           aria-label="Pesquisa global (Ctrl+K)"
-          className="text-muted-foreground hover:text-foreground"
+          className="h-10 w-10 text-muted-foreground hover:text-foreground sm:h-9 sm:w-auto sm:border sm:border-border sm:bg-surface-elevated sm:px-3.5"
         >
-          <Search className="h-3.5 w-3.5" aria-hidden="true" />
-          <span className="hidden sm:inline">Pesquisar</span>
+          <Search className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
+          <span className="hidden sm:inline sm:text-[0.8125rem]">Pesquisar</span>
           <kbd className="hidden rounded-md bg-surface px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground lg:inline">
             ⌘K
           </kbd>
@@ -128,6 +136,7 @@ export function Topbar() {
           type="button"
           size="sm"
           onClick={() => setQuickCreateOpen(true)}
+          className="hidden md:inline-flex"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           <span>Criar</span>
@@ -140,21 +149,23 @@ export function Topbar() {
           onClick={toggleAiDrawer}
           aria-pressed={aiDrawerOpen}
           aria-label="Alternar painel do Assistente IA"
+          className="hidden md:inline-flex"
         >
           <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-          <span className="hidden sm:inline">IA</span>
+          <span>IA</span>
         </Button>
 
         <Button
           type="button"
           variant="ghost"
-          size="icon-sm"
+          size="icon"
           onClick={toggleQuickTheme}
           aria-label={
             currentTheme === 'light'
               ? 'Mudar para tema escuro'
               : 'Mudar para tema claro'
           }
+          className="h-10 w-10 sm:h-9 sm:w-9"
         >
           {currentTheme === 'light' ? (
             <Moon className="h-4 w-4" />

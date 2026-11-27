@@ -116,24 +116,28 @@ export default function HomePage() {
     <motion.div
       initial={false}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-      className="mx-auto max-w-5xl space-y-10 pb-8"
+      transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+      className="mx-auto max-w-5xl space-y-7 sm:space-y-10 pb-6"
     >
       {/* Calm Header with Lumi Mascot Companion */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3.5">
-          <MascotLogo size={48} mood="study" className="shrink-0" />
-          <div className="space-y-0.5">
+      <div className="flex flex-col gap-3.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
+          <MascotLogo size={42} mood="study" className="shrink-0 sm:h-12 sm:w-12" />
+          <div className="min-w-0 space-y-0.5">
             <p className="text-xs font-medium capitalize text-muted-foreground">
               <FormattedDate date={now} pattern="EEEE, d 'de' MMMM" />
             </p>
-            <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            <h1 className="truncate font-heading text-xl font-bold tracking-tight text-foreground sm:text-3xl">
               {greeting}, {data.profile.display_name}
             </h1>
           </div>
         </div>
 
-        <Button type="button" onClick={() => setQuickCreateOpen(true)}>
+        <Button
+          type="button"
+          onClick={() => setQuickCreateOpen(true)}
+          className="hidden sm:inline-flex"
+        >
           <Plus className="h-4 w-4" aria-hidden="true" />
           <span>Novo caderno</span>
         </Button>
@@ -223,10 +227,10 @@ export default function HomePage() {
       </section>
 
       {/* Secondary Row: Continue Reading + FSRS Due */}
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid gap-5 sm:gap-6 lg:grid-cols-3">
         <section
           aria-label="Continuar a aprender"
-          className="surface-card flex flex-col justify-between rounded-2xl p-7 lg:col-span-2"
+          className="surface-card flex flex-col justify-between rounded-2xl p-5 sm:p-7 lg:col-span-2"
         >
           {continuePage ? (
             <>
@@ -291,7 +295,7 @@ export default function HomePage() {
 
         <section
           aria-label="Para rever hoje"
-          className="surface-card flex flex-col justify-between rounded-2xl p-7"
+          className="surface-card flex flex-col justify-between rounded-2xl p-5 sm:p-7"
         >
           <div>
             <div className="flex items-center justify-between">
@@ -339,12 +343,12 @@ export default function HomePage() {
       </div>
 
       {/* Bottom Row: Recent Notes & Quick Contextual Question */}
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid gap-5 sm:gap-6 lg:grid-cols-3">
         <section
           aria-label="Notas recentes"
-          className="surface-card rounded-2xl p-7 lg:col-span-2"
+          className="surface-card rounded-2xl p-5 sm:p-7 lg:col-span-2"
         >
-          <div className="mb-5 flex items-center justify-between">
+          <div className="mb-4 sm:mb-5 flex items-center justify-between">
             <h2 className="font-heading text-base font-semibold text-foreground">
               Notas recentes
             </h2>
@@ -399,7 +403,7 @@ export default function HomePage() {
 
         <section
           aria-label="Pergunta rápida"
-          className="surface-card flex flex-col justify-between rounded-2xl p-7 space-y-4"
+          className="surface-card flex flex-col justify-between rounded-2xl p-5 sm:p-7 space-y-4"
         >
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
@@ -431,18 +435,23 @@ export default function HomePage() {
               placeholder="Ex.: Resume os pontos-chave..."
               aria-label="Pergunta rápida para o assistente de IA"
             />
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <select
                 value={aiMode}
                 onChange={(e) => setAiMode(e.target.value as ContextMode)}
                 aria-label="Contexto da pergunta"
-                className="h-9 rounded-xl border border-input bg-surface-elevated/60 px-3 text-xs text-foreground focus:outline-none"
+                className="h-10 sm:h-9 rounded-xl border border-input bg-surface-elevated/60 px-3 text-xs text-foreground focus:outline-none"
               >
                 <option value="notebook">Último caderno</option>
                 <option value="page">Última página</option>
                 <option value="general">Modo Geral</option>
               </select>
-              <Button type="submit" size="sm" disabled={!aiQuestion.trim()}>
+              <Button
+                type="submit"
+                size="sm"
+                disabled={!aiQuestion.trim()}
+                className="h-10 sm:h-9"
+              >
                 <span>Perguntar</span>
                 <Send className="h-3.5 w-3.5" aria-hidden="true" />
               </Button>

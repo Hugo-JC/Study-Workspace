@@ -162,7 +162,7 @@ export default function NotebookDetailPage({
     <div className="pb-12">
       {/* Notion-style Notebook Cover Header */}
       <div
-        className="-mx-5 -mt-7 mb-6 h-28 border-b border-border/50 sm:-mx-8 sm:h-36 lg:-mx-12"
+        className="-mx-4 -mt-5 mb-5 h-24 border-b border-border/50 sm:-mx-8 sm:-mt-7 sm:mb-6 sm:h-36 lg:-mx-12"
         style={{
           background:
             coverGradient ||
@@ -170,9 +170,9 @@ export default function NotebookDetailPage({
         }}
       />
 
-      <div className="mx-auto max-w-5xl space-y-7">
+      <div className="mx-auto max-w-5xl space-y-6 sm:space-y-7">
         {/* Header */}
-        <div className="relative -mt-12 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="relative -mt-10 sm:-mt-12 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-2">
             <div className="flex items-end gap-3.5">
               <NotebookIconBadge
@@ -276,7 +276,19 @@ export default function NotebookDetailPage({
             </Button>
 
             {customizeOpen && (
-              <div className="surface-float absolute right-0 top-11 z-30 w-72 rounded-2xl border border-border p-3.5 space-y-3 text-xs">
+              <div className="surface-float fixed inset-x-3 top-16 z-30 rounded-2xl border border-border p-4 space-y-3 text-xs sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-72 sm:p-3.5">
+                <div className="flex items-center justify-between sm:hidden">
+                  <span className="font-semibold text-foreground">
+                    Personalizar caderno
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setCustomizeOpen(false)}
+                    className="rounded-lg px-2 py-1 text-muted-foreground"
+                  >
+                    Fechar
+                  </button>
+                </div>
                 <div className="space-y-1.5">
                   <p className="font-medium text-muted-foreground">Cor</p>
                   <div className="flex flex-wrap gap-2">
@@ -374,10 +386,10 @@ export default function NotebookDetailPage({
         </div>
 
         {/* Quick Create Bar */}
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-3.5 sm:gap-4 md:grid-cols-2">
           <form
             onSubmit={handleCreatePage}
-            className="surface-card flex items-center gap-2 rounded-2xl p-2"
+            className="surface-card flex flex-col gap-2 rounded-2xl p-2.5 sm:flex-row sm:items-center sm:p-2"
           >
             <input
               type="text"
@@ -385,32 +397,39 @@ export default function NotebookDetailPage({
               onChange={(e) => setNewPageTitle(e.target.value)}
               placeholder="Título da nova página..."
               aria-label="Título da nova página"
-              className="min-w-0 flex-1 bg-transparent px-3 py-1.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
+              className="min-h-[40px] min-w-0 flex-1 bg-transparent px-3 py-1.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
             />
-            {folders.length > 0 && (
-              <select
-                value={selectedFolderId}
-                onChange={(e) => setSelectedFolderId(e.target.value)}
-                aria-label="Pasta de destino"
-                className="h-8 rounded-lg bg-surface-elevated px-2 text-xs text-foreground focus:outline-none"
+            <div className="flex items-center gap-2">
+              {folders.length > 0 && (
+                <select
+                  value={selectedFolderId}
+                  onChange={(e) => setSelectedFolderId(e.target.value)}
+                  aria-label="Pasta de destino"
+                  className="h-10 sm:h-8 flex-1 sm:flex-initial rounded-lg bg-surface-elevated px-2.5 text-xs text-foreground focus:outline-none"
+                >
+                  <option value="">Sem pasta</option>
+                  {folders.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <Button
+                type="submit"
+                size="sm"
+                disabled={!newPageTitle.trim()}
+                className="h-10 sm:h-9 shrink-0"
               >
-                <option value="">Sem pasta</option>
-                {folders.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.name}
-                  </option>
-                ))}
-              </select>
-            )}
-            <Button type="submit" size="sm" disabled={!newPageTitle.trim()}>
-              <FilePlus className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Nova página</span>
-            </Button>
+                <FilePlus className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Nova página</span>
+              </Button>
+            </div>
           </form>
 
           <form
             onSubmit={handleCreateFolder}
-            className="surface-card flex items-center gap-2 rounded-2xl p-2"
+            className="surface-card flex flex-col gap-2 rounded-2xl p-2.5 sm:flex-row sm:items-center sm:p-2"
           >
             <input
               type="text"
@@ -418,13 +437,14 @@ export default function NotebookDetailPage({
               onChange={(e) => setNewFolderName(e.target.value)}
               placeholder="Nome da nova pasta..."
               aria-label="Nome da nova pasta"
-              className="min-w-0 flex-1 bg-transparent px-3 py-1.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
+              className="min-h-[40px] min-w-0 flex-1 bg-transparent px-3 py-1.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
             />
             <Button
               type="submit"
               variant="outline"
               size="sm"
               disabled={!newFolderName.trim()}
+              className="h-10 sm:h-9 shrink-0"
             >
               <FolderPlus className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Nova pasta</span>

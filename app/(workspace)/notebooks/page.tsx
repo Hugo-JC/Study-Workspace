@@ -149,7 +149,7 @@ export default function NotebooksPage() {
 
       {/* Filter & View Mode Bar */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative max-w-xs flex-1">
+        <div className="relative w-full sm:max-w-xs sm:flex-1">
           <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-muted-foreground" />
           <Input
             type="text"
@@ -161,7 +161,7 @@ export default function NotebooksPage() {
           />
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center justify-between sm:justify-end gap-2">
           <Tabs
             value={showArchived ? 'archived' : 'active'}
             onValueChange={(v) => setShowArchived(v === 'archived')}
@@ -182,26 +182,26 @@ export default function NotebooksPage() {
               onClick={() => setViewMode('grid')}
               aria-label="Vista em grelha"
               aria-pressed={viewMode === 'grid'}
-              className={`rounded-lg p-1.5 transition-colors ${
+              className={`flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-lg transition-colors ${
                 viewMode === 'grid'
                   ? 'bg-surface-hover text-foreground'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
-              <LayoutGrid className="h-3.5 w-3.5" />
+              <LayoutGrid className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
             </button>
             <button
               type="button"
               onClick={() => setViewMode('list')}
               aria-label="Vista em lista"
               aria-pressed={viewMode === 'list'}
-              className={`rounded-lg p-1.5 transition-colors ${
+              className={`flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-lg transition-colors ${
                 viewMode === 'list'
                   ? 'bg-surface-hover text-foreground'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
-              <ListIcon className="h-3.5 w-3.5" />
+              <ListIcon className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
             </button>
           </div>
         </div>
@@ -265,7 +265,7 @@ export default function NotebooksPage() {
                           type="button"
                           onClick={() => openEditModal(nb)}
                           aria-label={`Personalizar ${nb.title}`}
-                          className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
+                          className="flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
@@ -275,7 +275,7 @@ export default function NotebooksPage() {
                             updateNotebook(nb.id, { is_favorite: !nb.is_favorite })
                           }
                           aria-label={`Favorito: ${nb.title}`}
-                          className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
+                          className="flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
                         >
                           <Star
                             className={`h-3.5 w-3.5 ${
@@ -297,7 +297,7 @@ export default function NotebooksPage() {
                               ? `Restaurar ${nb.title}`
                               : `Arquivar ${nb.title}`
                           }
-                          className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
+                          className="flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
                         >
                           <Archive className="h-3.5 w-3.5" />
                         </button>
@@ -305,7 +305,7 @@ export default function NotebooksPage() {
                           type="button"
                           onClick={() => deleteNotebook(nb.id)}
                           aria-label={`Eliminar ${nb.title}`}
-                          className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-surface-hover hover:text-danger"
+                          className="flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-surface-hover hover:text-danger"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -506,14 +506,14 @@ export default function NotebooksPage() {
               <p className="text-xs font-medium text-muted-foreground">
                 Ícone do caderno
               </p>
-              <div className="grid grid-cols-8 gap-1.5">
+              <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-8">
                 {NOTEBOOK_LUCIDE_ICONS.map((iconName) => (
                   <button
                     key={iconName}
                     type="button"
                     onClick={() => setIcon(iconName)}
                     aria-label={`Ícone ${iconName}`}
-                    className={`flex h-9 items-center justify-center rounded-lg border transition-colors ${
+                    className={`flex h-10 sm:h-9 items-center justify-center rounded-lg border transition-colors ${
                       icon === iconName
                         ? 'border-accent-teal bg-accent/40'
                         : 'border-border hover:bg-surface-hover'
@@ -527,7 +527,7 @@ export default function NotebooksPage() {
                     key={emoji}
                     type="button"
                     onClick={() => setIcon(emoji)}
-                    className={`flex h-9 items-center justify-center rounded-lg border text-base transition-colors ${
+                    className={`flex h-10 sm:h-9 items-center justify-center rounded-lg border text-base transition-colors ${
                       icon === emoji
                         ? 'border-accent-teal bg-accent/40'
                         : 'border-border hover:bg-surface-hover'
