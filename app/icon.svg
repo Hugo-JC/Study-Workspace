@@ -1,0 +1,64 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <style>
+    :root {
+      --bg: #191919;
+      --surface: #202020;
+      --elevated: #262626;
+      --fg: #E8E8E5;
+      --fg-soft: rgba(232, 232, 229, 0.85);
+      --muted: rgba(155, 154, 151, 0.6);
+      --border: rgba(255, 255, 255, 0.14);
+      --teal: #2DD4BF;
+      --teal-soft: rgba(45, 212, 191, 0.9);
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #FBFBFA;
+        --surface: #FFFFFF;
+        --elevated: #F3F3F1;
+        --fg: #2F3437;
+        --fg-soft: rgba(47, 52, 55, 0.85);
+        --muted: rgba(113, 112, 107, 0.6);
+        --border: rgba(55, 53, 47, 0.16);
+        --teal: #0F766E;
+        --teal-soft: rgba(15, 118, 110, 0.92);
+      }
+    }
+    .backdrop { fill: var(--elevated); stroke: var(--border); }
+    .ear { fill: var(--elevated); stroke: var(--fg); }
+    .shield { fill: var(--surface); stroke: var(--fg-soft); }
+    .lens { fill: var(--bg); stroke: var(--fg); }
+    .bridge { stroke: var(--fg); }
+    .pupil { fill: var(--fg); }
+    .glint { fill: var(--teal); }
+    .beak { fill: var(--teal); }
+    .chest { stroke: var(--muted); }
+    .quill-body { fill: var(--teal-soft); stroke: var(--bg); }
+    .quill-tip { fill: var(--fg); stroke: var(--bg); }
+  </style>
+
+  <circle cx="32" cy="34" r="26" class="backdrop" stroke-width="1.5" />
+
+  <path d="M15 20L19 11L26 17" class="ear" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M49 20L45 11L38 17" class="ear" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+  <path d="M16 32C16 23.5 22.8 18 32 18C41.2 18 48 23.5 48 32C48 42.5 41.2 50 32 50C22.8 50 16 42.5 16 32Z" class="shield" stroke-width="1.8" />
+
+  <circle cx="24.5" cy="31" r="6.2" class="lens" stroke-width="1.8" />
+  <circle cx="39.5" cy="31" r="6.2" class="lens" stroke-width="1.8" />
+  <path d="M30.7 31H33.3" class="bridge" stroke-width="1.8" stroke-linecap="round" />
+
+  <circle cx="24.5" cy="31" r="2.2" class="pupil" />
+  <circle cx="39.5" cy="31" r="2.2" class="pupil" />
+  <circle cx="25.3" cy="30.1" r="0.7" class="glint" />
+  <circle cx="40.3" cy="30.1" r="0.7" class="glint" />
+
+  <path d="M29.6 37L32 40.8L34.4 37L32 35.6L29.6 37Z" class="beak" />
+
+  <path d="M25 45.5C27.2 46.7 29.5 47.2 32 47.2C34.5 47.2 36.8 46.7 39 45.5" class="chest" stroke-width="1.5" stroke-linecap="round" />
+
+  <g transform="translate(46, 13) rotate(28)">
+    <rect x="0" y="0" width="5.5" height="16" rx="1.5" class="quill-body" stroke-width="1" />
+    <path d="M0.5 16L2.75 20.5L5 16H0.5Z" class="quill-tip" stroke-width="0.6" />
+  </g>
+</svg>

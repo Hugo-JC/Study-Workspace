@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { Type } from '@google/genai';
+import { ThinkingLevel, Type } from '@google/genai';
 import {
   checkAndIncrementDailyQuota,
   createGeminiClient,
@@ -58,6 +58,7 @@ export async function POST(req: NextRequest) {
         contents: `Material de estudo "${title}":\n\n${sourceText}`,
         config: {
           systemInstruction: `Cria exatamente ${count} flashcards de estudo ativo em português com base exclusiva no material fornecido. Cada flashcard deve testar um conceito claro, com frente concisa (pergunta) e verso objetivo (resposta).`,
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
           responseMimeType: 'application/json',
           responseSchema: {
             type: Type.OBJECT,
@@ -92,6 +93,7 @@ export async function POST(req: NextRequest) {
       contents: `Material de estudo "${title}":\n\n${sourceText}`,
       config: {
         systemInstruction: `Cria exatamente ${count} perguntas de quiz em português com base exclusiva no material fornecido. Alterna entre "multiple_choice" (4 opções), "true_false" (opções ["Verdadeiro","Falso"]) e "short_answer" (opções []). Inclui answer_key exato e explanation pedagógica curta.`,
+        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
         responseMimeType: 'application/json',
         responseSchema: {
           type: Type.OBJECT,

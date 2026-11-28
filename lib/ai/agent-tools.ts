@@ -158,10 +158,26 @@ export function buildWorkspaceManifest(
     activePageId?: string | null;
   }
 ): WorkspaceManifest {
+  const activePageId = opts?.activePageId ?? data.lastVisitedPageId ?? null;
+  const activeNotebookId = opts?.activeNotebookId ?? null;
+
+  const prioritizedPages = [...data.pages]
+    .sort((a, b) => {
+      const aScore =
+        (a.id === activePageId ? 4 : 0) +
+        (activeNotebookId && a.notebook_id === activeNotebookId ? 2 : 0);
+      const bScore =
+        (b.id === activePageId ? 4 : 0) +
+        (activeNotebookId && b.notebook_id === activeNotebookId ? 2 : 0);
+      if (aScore !== bScore) return bScore - aScore;
+      return b.updated_at.localeCompare(a.updated_at);
+    })
+    .slice(0, 80);
+
   return {
     currentRoute: opts?.currentRoute,
-    activeNotebookId: opts?.activeNotebookId ?? null,
-    activePageId: opts?.activePageId ?? data.lastVisitedPageId ?? null,
+    activeNotebookId,
+    activePageId,
     notebooks: data.notebooks.slice(0, 60).map((nb) => ({
       id: nb.id,
       title: nb.title,
@@ -174,7 +190,7 @@ export function buildWorkspaceManifest(
       notebook_id: f.notebook_id,
       name: f.name,
     })),
-    pages: data.pages.slice(0, 80).map((p) => ({
+    pages: prioritizedPages.map((p, idx) => ({
       id: p.id,
       notebook_id: p.notebook_id,
       folder_id: p.folder_id,
@@ -182,7 +198,7 @@ export function buildWorkspaceManifest(
       learning_status: p.learning_status,
       tags: p.tags.slice(0, 10),
       preview: p.content_text.slice(0, 240),
-      content: p.content_text.slice(0, 7500),
+      content: idx < 20 ? p.content_text.slice(0, 4500) : '',
     })),
     decks: data.decks.slice(0, 60).map((d) => ({
       id: d.id,

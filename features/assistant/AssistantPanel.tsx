@@ -303,7 +303,7 @@ export function AssistantPanel({
     setStreamingActions([]);
 
     try {
-      const history = threadMessages.slice(-10).map((m) => ({
+      const history = threadMessages.slice(-8).map((m) => ({
         role: m.role,
         content: m.content,
       }));
@@ -384,15 +384,20 @@ export function AssistantPanel({
           setStreamingCitations(accCitations);
           setStreamingBasis(basis);
         } else if (payload.type === 'actions' && Array.isArray(payload.actions)) {
-          accActions = executePlannedActions(payload.actions, {
+          const executed = executePlannedActions(payload.actions, {
             activeNotebookId: effectiveNotebookId,
             activePageId: effectivePageId,
             onNavigate: (href) => router.push(href),
           });
+          accActions = [...accActions, ...executed];
           setStreamingActions(accActions);
         } else if (payload.type === 'delta') {
           accText += (payload.text as string) || '';
           setStreamingText(accText);
+        } else if (payload.type === 'done') {
+          if (typeof payload.model === 'string' && payload.model) {
+            modelUsed = payload.model;
+          }
         } else if (payload.type === 'error') {
           throw new Error((payload.error as string) || 'Erro durante geração.');
         }
