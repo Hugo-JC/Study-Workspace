@@ -34,7 +34,10 @@ export default function ProgressPage() {
     [mounted]
   );
 
-  const metrics = useMemo(() => computeStudyMetrics(data, now), [data, now]);
+  const metrics = useMemo(
+    () => computeStudyMetrics(data, now, { utc: !mounted }),
+    [data, now, mounted]
+  );
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 pb-8 sm:space-y-8">

@@ -41,7 +41,10 @@ export default function HomePage() {
     () => (isClient ? new Date() : new Date(SEED_ANCHOR_MS)),
     [isClient]
   );
-  const metrics = useMemo(() => computeStudyMetrics(data, now), [data, now]);
+  const metrics = useMemo(
+    () => computeStudyMetrics(data, now, { utc: !isClient }),
+    [data, now, isClient]
+  );
 
   const greeting = (() => {
     const hour = isClient ? now.getHours() : now.getUTCHours();

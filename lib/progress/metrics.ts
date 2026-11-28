@@ -34,10 +34,39 @@ export interface StudyMetricsSummary {
 
 export function computeStudyMetrics(
   snapshot: WorkspaceSnapshot,
-  now: Date = new Date()
+  now: Date = new Date(),
+  options?: { utc?: boolean }
 ): StudyMetricsSummary {
-  const todayStart = startOfDay(now);
-  const weekCutoff = subDays(todayStart, 6).getTime();
+  const useUtc = Boolean(options?.utc);
+  const dayMs = 24 * 60 * 60 * 1000;
+  const todayStartMs = useUtc
+    ? Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
+    : startOfDay(now).getTime();
+  const weekCutoff = useUtc
+    ? todayStartMs - 6 * dayMs
+    : subDays(startOfDay(now), 6).getTime();
+
+  const dayForOffset = (daysAgo: number) => {
+    if (!useUtc) {
+      const d = subDays(startOfDay(now), daysAgo);
+      return {
+        startMs: d.getTime(),
+        endMs: d.getTime() + dayMs,
+        displayDate: d,
+      };
+    }
+    const startMs = todayStartMs - daysAgo * dayMs;
+    const utcDate = new Date(startMs);
+    return {
+      startMs,
+      endMs: startMs + dayMs,
+      displayDate: new Date(
+        utcDate.getUTCFullYear(),
+        utcDate.getUTCMonth(),
+        utcDate.getUTCDate()
+      ),
+    };
+  };
 
   const activeCards = snapshot.flashcards.filter((c) => !c.archived);
   const dueCardsCount = activeCards.filter((c) => isCardDue(c.due_at, now)).length;
@@ -79,10 +108,8 @@ export function computeStudyMetrics(
 
   const dailySeries: DailyActivityPoint[] = [];
   for (let i = 6; i >= 0; i--) {
-    const day = subDays(todayStart, i);
-    const key = format(day, 'yyyy-MM-dd');
-    const dayStartMs = day.getTime();
-    const dayEndMs = dayStartMs + 24 * 60 * 60 * 1000;
+    const { startMs: dayStartMs, endMs: dayEndMs, displayDate } = dayForOffset(i);
+    const key = format(displayDate, 'yyyy-MM-dd');
 
     const dayMinutes = Math.round(
       snapshot.studySessions
@@ -105,7 +132,7 @@ export function computeStudyMetrics(
 
     dailySeries.push({
       dateKey: key,
-      label: format(day, 'EEE', { locale: pt }),
+      label: format(displayDate, 'EEE', { locale: pt }),
       minutes: dayMinutes,
       reviews: dayReviews,
       events: dayEvents,
@@ -114,10 +141,8 @@ export function computeStudyMetrics(
 
   const heatmapDays: Array<{ dateKey: string; count: number; label: string }> = [];
   for (let i = 27; i >= 0; i--) {
-    const day = subDays(todayStart, i);
-    const key = format(day, 'yyyy-MM-dd');
-    const dayStartMs = day.getTime();
-    const dayEndMs = dayStartMs + 24 * 60 * 60 * 1000;
+    const { startMs: dayStartMs, endMs: dayEndMs, displayDate } = dayForOffset(i);
+    const key = format(displayDate, 'yyyy-MM-dd');
 
     const count =
       snapshot.activityEvents.filter((e) => {
@@ -132,7 +157,7 @@ export function computeStudyMetrics(
     heatmapDays.push({
       dateKey: key,
       count,
-      label: format(day, "d 'de' MMM", { locale: pt }),
+      label: format(displayDate, "d 'de' MMM", { locale: pt }),
     });
   }
 
