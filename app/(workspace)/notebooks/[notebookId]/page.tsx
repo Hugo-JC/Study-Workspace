@@ -26,6 +26,9 @@ import {
 } from '@/lib/customization/presets';
 import { useUIStore } from '@/stores/ui-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
+import { OptionSelect } from '@/components/ui/option-select';
+import { ShareItemButton } from '@/components/projects/ShareItemButton';
+import { notebookToMarkdown } from '@/lib/projects/markdown';
 
 export default function NotebookDetailPage({
   params,
@@ -252,6 +255,13 @@ export default function NotebookDetailPage({
           </div>
 
           <div className="relative flex flex-wrap items-center gap-2 self-start sm:self-end">
+            <ShareItemButton
+              kind="notebook"
+              title={notebook.title}
+              icon={notebook.icon && notebook.icon.length <= 4 ? notebook.icon : '📘'}
+              description={notebook.description}
+              getContent={() => notebookToMarkdown(notebook, useWorkspaceStore.getState().data.pages)}
+            />
             <Button
               type="button"
               variant="outline"
@@ -401,7 +411,7 @@ export default function NotebookDetailPage({
             />
             <div className="flex items-center gap-2">
               {folders.length > 0 && (
-                <select
+                <OptionSelect
                   value={selectedFolderId}
                   onChange={(e) => setSelectedFolderId(e.target.value)}
                   aria-label="Pasta de destino"
@@ -413,7 +423,7 @@ export default function NotebookDetailPage({
                       {f.name}
                     </option>
                   ))}
-                </select>
+                </OptionSelect>
               )}
               <Button
                 type="submit"
@@ -569,7 +579,7 @@ export default function NotebookDetailPage({
                 <p className="text-xs font-medium text-muted-foreground">
                   Associar fonte da Biblioteca
                 </p>
-                <select
+                <OptionSelect
                   defaultValue=""
                   onChange={(e) => {
                     if (e.target.value) {
@@ -588,7 +598,7 @@ export default function NotebookDetailPage({
                       {src.title}
                     </option>
                   ))}
-                </select>
+                </OptionSelect>
               </div>
             )}
           </section>

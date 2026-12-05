@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Notifications } from '@/components/projects/Notifications';
+import { useSharedProjects } from '@/hooks/use-shared-projects';
 import { useUIStore } from '@/stores/ui-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
@@ -24,12 +25,21 @@ export function Topbar() {
   const toggleAiDrawer = useUIStore((s) => s.toggleAiDrawer);
 
   const data = useWorkspaceStore((s) => s.data);
+  const { data: shared } = useSharedProjects();
   const setTheme = useWorkspaceStore((s) => s.setTheme);
   const currentTheme = data.settings.theme;
 
   const breadcrumb = (() => {
     if (pathname === '/home') return [{ label: 'Início', href: '/home' }];
     if (pathname === '/projects') return [{ label: 'Projetos partilhados', href: '/projects' }];
+    if (pathname.startsWith('/projects/')) {
+      const id = pathname.split('/')[2];
+      const project = shared?.projects.find((p) => p.id === id);
+      return [
+        { label: 'Projetos partilhados', href: '/projects' },
+        { label: project ? `${project.icon} ${project.title}` : 'Projeto', href: pathname },
+      ];
+    }
     if (pathname === '/notebooks') return [{ label: 'Cadernos', href: '/notebooks' }];
     if (pathname.startsWith('/notebooks/')) {
       const id = pathname.split('/')[2];
@@ -126,7 +136,7 @@ export function Topbar() {
           size="icon"
           onClick={() => setCommandPaletteOpen(true)}
           aria-label="Pesquisa global (Ctrl+K)"
-          className="h-10 w-10 text-muted-foreground hover:text-foreground sm:h-9 sm:w-auto sm:border sm:border-border sm:bg-surface-elevated sm:px-3.5"
+          className="h-10 w-10 text-muted-foreground hover:text-foreground sm:h-9 sm:w-auto sm:gap-2 sm:border sm:border-border sm:bg-surface-elevated sm:px-3.5"
         >
           <Search className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
           <span className="hidden sm:inline sm:text-[0.8125rem]">Pesquisar</span>

@@ -20,6 +20,7 @@ import { createClient } from '@/lib/supabase/client';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 import type { ContextMode, ThemePreference } from '@/types/workspace';
+import { OptionSelect } from '@/components/ui/option-select';
 
 export default function SettingsPage() {
   const data = useWorkspaceStore((s) => s.data);
@@ -156,7 +157,7 @@ export default function SettingsPage() {
             >
               Tema da interface
             </label>
-            <select
+            <OptionSelect
               id="settings-theme"
               value={data.settings.theme}
               onChange={(e) =>
@@ -167,7 +168,7 @@ export default function SettingsPage() {
               <option value="dark">Escuro (Predefinido)</option>
               <option value="light">Claro</option>
               <option value="system">Seguir sistema</option>
-            </select>
+            </OptionSelect>
           </div>
 
           <div className="space-y-1.5">
@@ -177,7 +178,7 @@ export default function SettingsPage() {
             >
               Idioma da interface
             </label>
-            <select
+            <OptionSelect
               id="settings-locale"
               value={data.settings.locale}
               onChange={(e) =>
@@ -187,7 +188,7 @@ export default function SettingsPage() {
             >
               <option value="pt">Português</option>
               <option value="en">English (estrutura preparada)</option>
-            </select>
+            </OptionSelect>
           </div>
         </div>
       </section>
@@ -206,7 +207,7 @@ export default function SettingsPage() {
             >
               Modo de contexto inicial
             </label>
-            <select
+            <OptionSelect
               id="settings-ai-mode"
               value={data.settings.defaultContextMode}
               onChange={(e) =>
@@ -220,7 +221,7 @@ export default function SettingsPage() {
               <option value="page">Esta página</option>
               <option value="notebook">Caderno</option>
               <option value="selected_sources">Fontes selecionadas</option>
-            </select>
+            </OptionSelect>
           </div>
 
           <div className="space-y-1.5">

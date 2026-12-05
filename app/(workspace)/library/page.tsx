@@ -15,6 +15,7 @@ import { SourceStatusLabel } from '@/components/shared/StatusHelpers';
 import { Button } from '@/components/ui/button';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 import type { SourceProcessingStatus, SourceType } from '@/types/workspace';
+import { OptionSelect } from '@/components/ui/option-select';
 
 export default function LibraryPage() {
   const data = useWorkspaceStore((s) => s.data);
@@ -179,7 +180,7 @@ export default function LibraryPage() {
           </div>
 
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <select
+            <OptionSelect
               value={targetNotebookId}
               onChange={(e) => setTargetNotebookId(e.target.value)}
               aria-label="Associar ao caderno ao importar"
@@ -191,7 +192,7 @@ export default function LibraryPage() {
                   Ligar a: {nb.title}
                 </option>
               ))}
-            </select>
+            </OptionSelect>
             <Button
               type="button"
               variant="outline"
@@ -212,7 +213,7 @@ export default function LibraryPage() {
 
       {/* Filters */}
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
-        <select
+        <OptionSelect
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value as 'all' | SourceType)}
           aria-label="Filtrar por tipo"
@@ -222,9 +223,9 @@ export default function LibraryPage() {
           <option value="pdf">PDF</option>
           <option value="md">Markdown</option>
           <option value="txt">TXT</option>
-        </select>
+        </OptionSelect>
 
-        <select
+        <OptionSelect
           value={statusFilter}
           onChange={(e) =>
             setStatusFilter(e.target.value as 'all' | SourceProcessingStatus)
@@ -236,9 +237,9 @@ export default function LibraryPage() {
           <option value="ready">Pronto</option>
           <option value="failed">Falhou</option>
           <option value="unsupported">Não suportado</option>
-        </select>
+        </OptionSelect>
 
-        <select
+        <OptionSelect
           value={notebookFilter}
           onChange={(e) => setNotebookFilter(e.target.value)}
           aria-label="Filtrar por caderno"
@@ -250,7 +251,7 @@ export default function LibraryPage() {
               {nb.title}
             </option>
           ))}
-        </select>
+        </OptionSelect>
       </div>
 
       {/* Sources list */}

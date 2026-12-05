@@ -41,6 +41,9 @@ import type {
   PageFontStyle,
   PageReadingWidth,
 } from '@/types/workspace';
+import { OptionSelect } from '@/components/ui/option-select';
+import { ShareItemButton } from '@/components/projects/ShareItemButton';
+import { pageToMarkdown } from '@/lib/projects/markdown';
 
 export default function PageDetailRoute({
   params,
@@ -305,6 +308,14 @@ export default function PageDetailRoute({
                 <span className="text-danger">Erro</span>
               )}
             </span>
+
+            <ShareItemButton
+              variant="ghost"
+              kind="page"
+              title={page.title || 'Sem título'}
+              icon={page.icon && page.icon.length <= 4 ? page.icon : '📄'}
+              getContent={() => pageToMarkdown(useWorkspaceStore.getState().data.pages.find((p) => p.id === page.id) ?? page)}
+            />
 
             {outlineHeadings.length >= 2 && (
               <Button
@@ -603,7 +614,7 @@ export default function PageDetailRoute({
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
             <div className="flex items-center gap-1.5">
               <label htmlFor="page-learning-status">Estado:</label>
-              <select
+              <OptionSelect
                 id="page-learning-status"
                 value={page.learning_status}
                 onChange={(e) =>
@@ -617,7 +628,7 @@ export default function PageDetailRoute({
                 <option value="learning">A aprender</option>
                 <option value="learned">Aprendido</option>
                 <option value="review">Rever</option>
-              </select>
+              </OptionSelect>
             </div>
 
             <button

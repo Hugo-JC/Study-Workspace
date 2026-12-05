@@ -3,20 +3,14 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import {
-  Archive,
-  LayoutGrid,
-  List as ListIcon,
-  MoreHorizontal,
-  Pencil,
-  Plus,
-  Search,
-  Star,
-  Trash2,
-} from 'lucide-react';
-import { ShareNotebook } from '@/components/projects/ShareNotebook';
-import { FormattedDate } from '@/components/shared/FormattedDate';
+import { LayoutGrid, List as ListIcon, Plus, Search, X } from 'lucide-react';
+import { toast } from 'sonner';
+import { NotebookCard, NotebookRow, type NotebookCardActions } from '@/components/notebooks/NotebookCard';
+import { SharedWithYou } from '@/components/notebooks/SharedWithYou';
+import { ShareNotebookDialog } from '@/components/projects/ShareNotebook';
 import { NotebookIconBadge } from '@/components/shared/MascotLogo';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { OptionSelect } from '@/components/ui/option-select';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -26,7 +20,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
@@ -36,7 +29,14 @@ import {
   NOTEBOOK_LUCIDE_ICONS,
   PAGE_EMOJI_ICONS,
 } from '@/lib/customization/presets';
+import { useLocalPreference } from '@/hooks/use-local-preference';
+import { cn } from '@/lib/utils';
 import { useWorkspaceStore } from '@/stores/workspace-store';
+import type { Notebook } from '@/types/workspace';
+
+type NotebookSort = 'recent' | 'name' | 'pages' | 'created';
+const VIEW_MODES = ['grid', 'list'] as const;
+const SORTS: readonly NotebookSort[] = ['recent', 'name', 'pages', 'created'];
 
 export default function NotebooksPage() {
   const router = useRouter();
@@ -47,7 +47,23 @@ export default function NotebooksPage() {
 
   const [search, setSearch] = useState('');
   const [showArchived, setShowArchived] = useState(false);
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [viewMode, changeViewMode] = useLocalPreference('study-workspace:notebooks-view', 'grid', VIEW_MODES);
+  const [sort, changeSort] = useLocalPreference<NotebookSort>('study-workspace:notebooks-sort', 'recent', SORTS);
+  const [shareTarget, setShareTarget] = useState<Notebook | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Notebook | null>(null);
+
+
+  // One pass over pages/sources instead of filtering per card.
+  const statsById = useMemo(() => {
+    const map = new Map<string, { pageCount: number; sourceCount: number; recentPages: { id: string; title: string; icon?: string | null; updated_at: string }[] }>();
+    const entry = (id: string) => { let e = map.get(id); if (!e) { e = { pageCount: 0, sourceCount: 0, recentPages: [] }; map.set(id, e); } return e; };
+    for (const page of data.pages) { const e = entry(page.notebook_id); e.pageCount++; e.recentPages.push({ id: page.id, title: page.title, icon: page.icon, updated_at: page.updated_at }); }
+    for (const source of data.sources) for (const id of source.notebook_ids) entry(id).sourceCount++;
+    for (const e of map.values()) e.recentPages = e.recentPages.sort((a, b) => b.updated_at.localeCompare(a.updated_at)).slice(0, 2);
+    return map;
+  }, [data.pages, data.sources]);
+  const stats = (id: string) => statsById.get(id) ?? { pageCount: 0, sourceCount: 0, recentPages: [] };
+  const activeCount = data.notebooks.filter((n) => !n.archived_at).length;
 
   // Create / Edit modal state
   const [modalOpen, setModalOpen] = useState(false);
@@ -69,12 +85,15 @@ export default function NotebooksPage() {
           n.title.toLowerCase().includes(q) ||
           n.description.toLowerCase().includes(q)
       )
-      .sort(
-        (a, b) =>
-          Number(b.is_favorite) - Number(a.is_favorite) ||
-          new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()
-      );
-  }, [data.notebooks, search, showArchived]);
+      .sort((a, b) => {
+        const fav = Number(b.is_favorite) - Number(a.is_favorite);
+        if (fav) return fav;
+        if (sort === 'name') return a.title.localeCompare(b.title, 'pt');
+        if (sort === 'pages') return (statsById.get(b.id)?.pageCount ?? 0) - (statsById.get(a.id)?.pageCount ?? 0);
+        if (sort === 'created') return b.created_at.localeCompare(a.created_at);
+        return b.updated_at.localeCompare(a.updated_at);
+      });
+  }, [data.notebooks, search, showArchived, sort, statsById]);
 
   const openCreateModal = () => {
     setEditingId(null);
@@ -97,6 +116,20 @@ export default function NotebooksPage() {
     setError('');
     setModalOpen(true);
   };
+
+  const cardActions = useMemo<NotebookCardActions>(() => ({
+    onEdit: (nb) => openEditModal(nb),
+    onToggleFavorite: (nb) => updateNotebook(nb.id, { is_favorite: !nb.is_favorite }),
+    onToggleArchive: (nb) => {
+      const archiving = !nb.archived_at;
+      updateNotebook(nb.id, { archived_at: archiving ? new Date().toISOString() : null });
+      toast.success(archiving ? 'Caderno arquivado' : 'Caderno restaurado', archiving ? { action: { label: 'Anular', onClick: () => updateNotebook(nb.id, { archived_at: null }) } } : undefined);
+    },
+    onShare: (nb) => setShareTarget(nb),
+    onDelete: (nb) => setDeleteTarget(nb),
+    // openEditModal only calls stable state setters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [updateNotebook]);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -129,251 +162,94 @@ export default function NotebooksPage() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-7 pb-10">
+    <div className="mx-auto max-w-6xl space-y-6 pb-10">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
-          <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            Cadernos
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Personaliza capas, ícones e estrutura os teus apontamentos e fontes.
-          </p>
+          <h1 className="font-heading text-[28px] font-bold tracking-tight text-foreground">Cadernos</h1>
+          <p className="text-sm text-muted-foreground">Organiza apontamentos e fontes por disciplina, e partilha-os com quem estuda contigo.</p>
         </div>
-
-        <Button
-          type="button"
-          onClick={openCreateModal}
-          className="self-start"
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
+        <Button type="button" onClick={openCreateModal} size="sm" className="self-start sm:self-auto">
+          <Plus aria-hidden="true" />
           <span>Novo caderno</span>
         </Button>
       </div>
 
-      {/* Filter & View Mode Bar */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative w-full sm:max-w-xs sm:flex-1">
-          <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-muted-foreground" />
-          <Input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filtrar cadernos..."
-            aria-label="Filtrar cadernos"
-            className="pl-10"
-          />
-        </div>
-
-        <div className="flex items-center justify-between sm:justify-end gap-2">
-          <Tabs
-            value={showArchived ? 'archived' : 'active'}
-            onValueChange={(v) => setShowArchived(v === 'archived')}
-          >
-            <TabsList>
-              <TabsTrigger value="active">Ativos</TabsTrigger>
-              <TabsTrigger value="archived">Arquivados</TabsTrigger>
-            </TabsList>
-          </Tabs>
-
-          <div
-            role="group"
-            aria-label="Modo de visualização"
-            className="flex items-center rounded-xl border border-border bg-surface p-0.5"
-          >
-            <button
-              type="button"
-              onClick={() => setViewMode('grid')}
-              aria-label="Vista em grelha"
-              aria-pressed={viewMode === 'grid'}
-              className={`flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-lg transition-colors ${
-                viewMode === 'grid'
-                  ? 'bg-surface-hover text-foreground'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              <LayoutGrid className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('list')}
-              aria-label="Vista em lista"
-              aria-pressed={viewMode === 'list'}
-              className={`flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-lg transition-colors ${
-                viewMode === 'list'
-                  ? 'bg-surface-hover text-foreground'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              <ListIcon className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-            </button>
+        <Tabs value={showArchived ? 'archived' : 'active'} onValueChange={(v) => setShowArchived(v === 'archived')}>
+          <TabsList className="bg-surface-elevated/70">
+            <TabsTrigger value="active">Ativos <span className="text-[11px] tabular-nums text-muted-foreground">{activeCount}</span></TabsTrigger>
+            <TabsTrigger value="archived">Arquivados <span className="text-[11px] tabular-nums text-muted-foreground">{data.notebooks.length - activeCount}</span></TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <div className="flex items-center gap-2">
+          <div className="relative min-w-0 flex-1 sm:w-60 sm:flex-none">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Procurar cadernos..." aria-label="Procurar cadernos" className="h-9 pl-8 pr-8" />
+            {search && (
+              <button type="button" onClick={() => setSearch('')} aria-label="Limpar pesquisa" className="absolute right-2 top-1/2 flex size-5 -translate-y-1/2 items-center justify-center rounded text-muted-foreground hover:bg-surface-hover hover:text-foreground"><X className="size-3" /></button>
+            )}
+          </div>
+          <OptionSelect value={sort} onValueChange={(v) => changeSort(v as NotebookSort)} aria-label="Ordenar cadernos" className="hidden h-9 w-[200px] sm:flex">
+            <option value="recent">Editados recentemente</option>
+            <option value="name">Nome (A-Z)</option>
+            <option value="pages">Mais páginas</option>
+            <option value="created">Criados recentemente</option>
+          </OptionSelect>
+          <div role="group" aria-label="Modo de visualização" className="flex h-9 shrink-0 items-center rounded-xl border border-border bg-surface p-0.5">
+            {(['grid', 'list'] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => changeViewMode(mode)}
+                aria-label={mode === 'grid' ? 'Vista em grelha' : 'Vista em lista'}
+                aria-pressed={viewMode === mode}
+                className={cn('flex h-full w-8 items-center justify-center rounded-lg transition-colors', viewMode === mode ? 'bg-surface-hover text-foreground' : 'text-muted-foreground hover:text-foreground')}
+              >
+                {mode === 'grid' ? <LayoutGrid className="size-3.5" /> : <ListIcon className="size-3.5" />}
+              </button>
+            ))}
           </div>
         </div>
       </div>
 
       {filtered.length === 0 ? (
-        <div className="surface-card rounded-2xl p-12 text-center space-y-4">
-          <p className="text-sm font-medium text-foreground">
-            {showArchived
-              ? 'Nenhum caderno arquivado.'
-              : 'Nenhum caderno encontrado.'}
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border px-6 py-16 text-center">
+          <span className="text-4xl">{search ? '🔎' : showArchived ? '🗄️' : '📓'}</span>
+          <p className="font-heading text-base font-semibold text-foreground">
+            {search ? 'Nenhum caderno encontrado' : showArchived ? 'Nenhum caderno arquivado' : 'Cria o teu primeiro caderno'}
           </p>
-          {!showArchived && (
-            <Button type="button" onClick={openCreateModal}>
-              <Plus className="h-4 w-4" />
-              <span>Criar caderno</span>
-            </Button>
-          )}
+          <p className="max-w-sm text-sm text-muted-foreground">
+            {search ? 'Experimenta outro termo de pesquisa.' : showArchived ? 'Os cadernos que arquivares aparecem aqui.' : 'Um caderno junta páginas, fontes e flashcards de uma disciplina.'}
+          </p>
+          {search ? <Button type="button" variant="ghost" size="sm" onClick={() => setSearch('')}>Limpar pesquisa</Button>
+            : !showArchived && <Button type="button" size="sm" onClick={openCreateModal}><Plus /> Criar caderno</Button>}
         </div>
       ) : viewMode === 'grid' ? (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((nb) => {
-            const pageCount = data.pages.filter(
-              (p) => p.notebook_id === nb.id
-            ).length;
-            const sourceCount = data.sources.filter((s) =>
-              s.notebook_ids.includes(nb.id)
-            ).length;
-            const coverGrad = getCoverGradient(nb.cover);
-            return (
-              <div
-                key={nb.id}
-                className="surface-card group flex flex-col justify-between overflow-hidden rounded-2xl transition-all duration-200 hover:-translate-y-0.5 hover:bg-surface-elevated/60 hover:shadow-lg focus-within:ring-2 focus-within:ring-ring"
-              >
-                <div>
-                  {/* Optional Subtle Cover Strip */}
-                  <div
-                    className="h-14 w-full border-b border-border/50"
-                    style={{
-                      background:
-                        coverGrad ||
-                        `linear-gradient(135deg, ${nb.color}26 0%, transparent 100%)`,
-                    }}
-                  />
-
-                  <div className="px-5 pb-4 pt-0">
-                    <div className="-mt-5 flex items-end justify-between gap-2">
-                      <Link
-                        href={`/notebooks/${nb.id}`}
-                        aria-label={`Abrir ${nb.title}`}
-                      >
-                        <NotebookIconBadge
-                          icon={nb.icon}
-                          color={nb.color}
-                          size="md"
-                        />
-                      </Link>
-
-                      <div className="flex shrink-0 items-center gap-0.5 pt-2">
-                        {nb.is_favorite && <Star className="size-4 fill-warning text-warning" aria-label="Favorito" />}
-                        <ShareNotebook notebook={nb} />
-                        <DropdownMenu>
-                          <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon-sm" aria-label={`Mais opções para ${nb.title}`} />}><MoreHorizontal /></DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuGroup>
-                              <DropdownMenuItem onClick={() => openEditModal(nb)}><Pencil /> Personalizar</DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => updateNotebook(nb.id, { is_favorite: !nb.is_favorite })}><Star /> {nb.is_favorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}</DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => updateNotebook(nb.id, { archived_at: nb.archived_at ? null : new Date().toISOString() })}><Archive /> {nb.archived_at ? 'Restaurar' : 'Arquivar'}</DropdownMenuItem>
-                              <DropdownMenuItem variant="destructive" onClick={() => { if (window.confirm(`Eliminar o caderno ${nb.title} e as suas páginas?`)) deleteNotebook(nb.id); }}><Trash2 /> Eliminar</DropdownMenuItem>
-                            </DropdownMenuGroup>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </div>
-                    </div>
-
-                    <Link href={`/notebooks/${nb.id}`} className="mt-3 block">
-                      <h2 className="truncate font-heading text-base font-semibold text-foreground transition-colors group-hover:text-accent-teal">
-                        {nb.title}
-                      </h2>
-                    </Link>
-
-                    {nb.description && (
-                      <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
-                        {nb.description}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between border-t border-border/60 px-5 py-3 text-xs text-muted-foreground">
-                  <span className="tabular-nums">
-                    {pageCount} página(s) · {sourceCount} fonte(s)
-                  </span>
-                  <span className="tabular-nums">
-                    <FormattedDate date={nb.updated_at} pattern="d 'de' MMM" />
-                  </span>
-                </div>
-              </div>
-            );
-          })}
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {filtered.map((nb) => <NotebookCard key={nb.id} notebook={nb} {...stats(nb.id)} {...cardActions} />)}
         </div>
       ) : (
-        <div className="surface-card divide-y divide-border/70 rounded-2xl">
-          {filtered.map((nb) => {
-            const pageCount = data.pages.filter(
-              (p) => p.notebook_id === nb.id
-            ).length;
-            const sourceCount = data.sources.filter((s) =>
-              s.notebook_ids.includes(nb.id)
-            ).length;
-            return (
-              <div
-                key={nb.id}
-                className="flex items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-surface-elevated/60"
-              >
-                <Link
-                  href={`/notebooks/${nb.id}`}
-                  className="flex min-w-0 flex-1 items-center gap-3.5"
-                >
-                  <NotebookIconBadge
-                    icon={nb.icon}
-                    color={nb.color}
-                    size="sm"
-                  />
-                  <div className="min-w-0">
-                    <p className="truncate font-heading text-sm font-semibold text-foreground">
-                      {nb.title}
-                    </p>
-                    {nb.description && (
-                      <p className="truncate text-xs text-muted-foreground">
-                        {nb.description}
-                      </p>
-                    )}
-                  </div>
-                </Link>
-
-                <div className="flex shrink-0 items-center gap-3 text-xs text-muted-foreground">
-                  <span className="hidden tabular-nums sm:inline">
-                    {pageCount} pág · {sourceCount} fontes
-                  </span>
-                  <ShareNotebook notebook={nb} />
-                  <button
-                    type="button"
-                    onClick={() => openEditModal(nb)}
-                    aria-label={`Personalizar ${nb.title}`}
-                    className="rounded-lg p-1.5 hover:bg-surface-hover hover:text-foreground"
-                  >
-                    <Pencil className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateNotebook(nb.id, { is_favorite: !nb.is_favorite })
-                    }
-                    aria-label={`Favorito: ${nb.title}`}
-                    className="rounded-lg p-1.5 hover:bg-surface-hover hover:text-foreground"
-                  >
-                    <Star
-                      className={`h-3.5 w-3.5 ${
-                        nb.is_favorite ? 'fill-warning text-warning' : ''
-                      }`}
-                    />
-                  </button>
-                </div>
-              </div>
-            );
-          })}
+        <div className="surface-card divide-y divide-border/70 overflow-hidden rounded-2xl">
+          {filtered.map((nb) => <NotebookRow key={nb.id} notebook={nb} {...stats(nb.id)} {...cardActions} />)}
         </div>
       )}
+
+      {!showArchived && <SharedWithYou />}
+
+      {shareTarget && <ShareNotebookDialog notebook={shareTarget} open={Boolean(shareTarget)} onOpenChange={(open) => !open && setShareTarget(null)} />}
+
+      <AlertDialog open={Boolean(deleteTarget)} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Eliminar “{deleteTarget?.title}”?</AlertDialogTitle>
+            <AlertDialogDescription>O caderno e as suas {deleteTarget ? stats(deleteTarget.id).pageCount : 0} páginas são eliminados. Se só queres escondê-lo, arquiva-o.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" onClick={() => { if (deleteTarget) { deleteNotebook(deleteTarget.id); toast.success('Caderno eliminado'); } setDeleteTarget(null); }}>Eliminar</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Rich Notebook Customization Dialog (Create & Edit) */}
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>

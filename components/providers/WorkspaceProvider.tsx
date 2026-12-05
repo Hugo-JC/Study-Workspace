@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect } from 'react';
+import { Toaster } from '@/components/ui/sonner';
+import { AccountSync } from '@/hooks/use-account';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
 export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
@@ -21,11 +23,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const root = document.documentElement;
     const applyTheme = (mode: 'dark' | 'light') => {
-      if (mode === 'dark') {
-        root.classList.add('dark');
-      } else {
-        root.classList.remove('dark');
-      }
+      root.classList.toggle('dark', mode === 'dark');
+      root.style.colorScheme = mode;
     };
 
     if (theme === 'system') {
@@ -40,5 +39,11 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     applyTheme(theme);
   }, [theme]);
 
-  return <>{children}</>;
+  return (
+    <>
+      <AccountSync />
+      {children}
+      <Toaster position="bottom-right" />
+    </>
+  );
 }

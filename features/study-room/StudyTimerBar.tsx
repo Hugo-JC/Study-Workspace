@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Clock, Pause, Play, Square } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useWorkspaceStore } from '@/stores/workspace-store';
+import { OptionSelect } from '@/components/ui/option-select';
 
 export function StudyTimerBar() {
   const data = useWorkspaceStore((s) => s.data);
@@ -70,7 +71,7 @@ export function StudyTimerBar() {
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
         {!activeTimer ? (
           <>
-            <select
+            <OptionSelect
               value={selectedNotebookId}
               onChange={(e) => setSelectedNotebookId(e.target.value)}
               aria-label="Caderno da sessão de estudo"
@@ -82,7 +83,7 @@ export function StudyTimerBar() {
                   {nb.title}
                 </option>
               ))}
-            </select>
+            </OptionSelect>
             <Button
               type="button"
               size="sm"

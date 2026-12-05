@@ -16,6 +16,8 @@ import { SEED_ANCHOR_MS } from '@/lib/data/seed';
 import { isCardDue, previewFSRSIntervals } from '@/lib/fsrs/adapter';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 import type { FSRSRatingKey } from '@/types/workspace';
+import { ShareItemButton } from '@/components/projects/ShareItemButton';
+import { deckToMarkdown } from '@/lib/projects/markdown';
 
 export default function FlashcardDeckPage({
   params,
@@ -103,13 +105,23 @@ export default function FlashcardDeckPage({
         </span>
       </div>
 
-      <div className="space-y-1">
-        <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          {deck.title}
-        </h1>
-        {deck.description && (
-          <p className="text-sm text-muted-foreground">{deck.description}</p>
-        )}
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0 space-y-1">
+          <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            {deck.title}
+          </h1>
+          {deck.description && (
+            <p className="text-sm text-muted-foreground">{deck.description}</p>
+          )}
+        </div>
+        <ShareItemButton
+          kind="deck"
+          title={deck.title}
+          icon="🗂️"
+          description={deck.description}
+          getContent={() => deckToMarkdown(deck, useWorkspaceStore.getState().data.flashcards.filter((c) => c.deck_id === deck.id))}
+          className="shrink-0"
+        />
       </div>
 
       {/* Active Review Stage */}

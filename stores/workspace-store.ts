@@ -183,6 +183,7 @@ interface WorkspaceStoreState {
 
   // Settings & Data Management
   updateProfile: (displayName: string) => void;
+  syncProfile: (patch: { display_name?: string; email?: string }) => void;
   updateSettings: (patch: Partial<UserSettings>) => void;
   setTheme: (theme: ThemePreference) => void;
   exportAllJson: () => string;
@@ -1049,6 +1050,17 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
           display_name: displayName.trim() || 'Estudante',
         },
       };
+      persistSnapshot(next);
+      return { data: next };
+    });
+  },
+
+  syncProfile: (patch) => {
+    set((state) => {
+      const display_name = patch.display_name?.trim() || state.data.profile.display_name;
+      const email = patch.email?.trim() ?? state.data.profile.email;
+      if (display_name === state.data.profile.display_name && email === state.data.profile.email) return state;
+      const next = { ...state.data, profile: { ...state.data.profile, display_name, email } };
       persistSnapshot(next);
       return { data: next };
     });

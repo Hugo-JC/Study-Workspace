@@ -27,7 +27,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { useAccount } from '@/hooks/use-account';
+import { UserMenu } from '@/components/layout/UserMenu';
+import { hasUnseenChanges, useSeenVersions, useSharedProjects } from '@/hooks/use-shared-projects';
 import { useUIStore } from '@/stores/ui-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
@@ -52,7 +53,9 @@ function NavItem({
   collapsed,
   isMobile,
   onNavigate,
+  badge,
 }: {
+  badge?: number;
   href: string;
   label: string;
   Icon: typeof Home;
@@ -65,7 +68,7 @@ function NavItem({
     <Link
       href={href}
       onClick={onNavigate}
-      className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-150 whitespace-nowrap ${
+      className={`group relative flex items-center gap-3 rounded-xl px-3 py-2 active:scale-[0.98] text-sm font-medium transition-all duration-150 whitespace-nowrap ${
         collapsed && !isMobile ? 'justify-center px-0' : ''
       } ${
         active
@@ -79,7 +82,12 @@ function NavItem({
         }`}
         aria-hidden="true"
       />
-      {(!collapsed || isMobile) && <span>{label}</span>}
+      {(!collapsed || isMobile) && <span className="flex-1 truncate">{label}</span>}
+      {badge ? (
+        collapsed && !isMobile
+          ? <span className="absolute right-3 top-2 size-2 rounded-full bg-accent-teal ring-2 ring-sidebar" aria-label={`${badge} novidades`} />
+          : <span className="rounded-full bg-accent-teal/15 px-1.5 text-[11px] font-semibold tabular-nums text-accent-teal" aria-label={`${badge} novidades`}>{badge}</span>
+      ) : null}
     </Link>
   );
 
@@ -104,10 +112,9 @@ export function Sidebar() {
   const setQuickCreateOpen = useUIStore((s) => s.setQuickCreateOpen);
 
   const notebooks = useWorkspaceStore((s) => s.data.notebooks);
-  const profile = useWorkspaceStore((s) => s.data.profile);
-  const { data: account } = useAccount();
-  const displayName = account ? (account.user_metadata?.display_name || account.email?.split('@')[0] || 'Estudante') : profile.display_name;
-  const email = account ? (account.email || '') : profile.email;
+  const { data: shared } = useSharedProjects();
+  const seen = useSeenVersions();
+  const sharedBadge = (shared?.invitations.length ?? 0) + (shared?.projects.filter((p) => hasUnseenChanges(p, seen, shared.userId)).length ?? 0);
 
   const quickNotebooks = notebooks
     .filter((n) => !n.archived_at)
@@ -166,6 +173,7 @@ export function Sidebar() {
                 collapsed={collapsed}
                 isMobile={isMobile}
                 onNavigate={() => isMobile && setMobileNavOpen(false)}
+                badge={href === '/projects' ? sharedBadge : undefined}
               />
             );
           })}
@@ -268,21 +276,7 @@ export function Sidebar() {
           onNavigate={() => isMobile && setMobileNavOpen(false)}
         />
 
-        {(!collapsed || isMobile) && (
-          <div className="flex items-center gap-3 rounded-xl px-3 py-2">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sidebar-accent text-xs font-semibold text-foreground">
-              {String(displayName).slice(0, 1).toUpperCase()}
-            </div>
-            <div className="min-w-0">
-              <p className="truncate text-xs font-semibold text-foreground">
-                {displayName}
-              </p>
-              <p className="truncate text-[11px] text-muted-foreground">
-                {email}
-              </p>
-            </div>
-          </div>
-        )}
+        <UserMenu collapsed={collapsed && !isMobile} onNavigate={() => isMobile && setMobileNavOpen(false)} />
       </div>
     </div>
   );

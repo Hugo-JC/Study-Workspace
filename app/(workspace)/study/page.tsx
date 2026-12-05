@@ -24,6 +24,7 @@ import { SEED_ANCHOR_MS } from '@/lib/data/seed';
 import { isCardDue } from '@/lib/fsrs/adapter';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 import type { QuizQuestionType } from '@/types/workspace';
+import { OptionSelect } from '@/components/ui/option-select';
 
 type StudyTab = 'overview' | 'flashcards' | 'quizzes';
 
@@ -339,7 +340,7 @@ export default function StudyRoomPage() {
             </div>
 
             <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-              <select
+              <OptionSelect
                 value={genOriginKey || originOptions[0]?.key || ''}
                 onChange={(e) => setGenOriginKey(e.target.value)}
                 aria-label="Material de origem para geração"
@@ -350,7 +351,7 @@ export default function StudyRoomPage() {
                     {o.label}
                   </option>
                 ))}
-              </select>
+              </OptionSelect>
 
               <Button
                 type="button"
@@ -513,7 +514,7 @@ export default function StudyRoomPage() {
               aria-label="Nome do novo deck"
               className="h-10 w-full flex-1 bg-transparent px-3 py-1.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none sm:h-9 sm:min-w-[180px]"
             />
-            <select
+            <OptionSelect
               value={deckNotebookId}
               onChange={(e) => setDeckNotebookId(e.target.value)}
               aria-label="Caderno associado ao deck"
@@ -525,7 +526,7 @@ export default function StudyRoomPage() {
                   {nb.title}
                 </option>
               ))}
-            </select>
+            </OptionSelect>
             <Button
               type="submit"
               size="sm"

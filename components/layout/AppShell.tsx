@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { MascotLogo } from '@/components/shared/MascotLogo';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { AssistantPanel } from '@/features/assistant/AssistantPanel';
+import { SharedRealtime } from '@/hooks/use-shared-projects';
 import { useUIStore } from '@/stores/ui-store';
 import { CommandPalette } from './CommandPalette';
 import { MobileBottomNav } from './MobileBottomNav';
@@ -22,6 +23,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex h-dvh w-full overflow-hidden bg-background text-foreground">
+      <SharedRealtime />
       <Sidebar />
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">

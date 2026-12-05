@@ -24,6 +24,7 @@ import { computeStudyMetrics } from '@/lib/progress/metrics';
 import { useUIStore } from '@/stores/ui-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 import type { ContextMode } from '@/types/workspace';
+import { OptionSelect } from '@/components/ui/option-select';
 
 export default function HomePage() {
   const router = useRouter();
@@ -439,7 +440,7 @@ export default function HomePage() {
               aria-label="Pergunta rápida para o assistente de IA"
             />
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <select
+              <OptionSelect
                 value={aiMode}
                 onChange={(e) => setAiMode(e.target.value as ContextMode)}
                 aria-label="Contexto da pergunta"
@@ -448,7 +449,7 @@ export default function HomePage() {
                 <option value="notebook">Último caderno</option>
                 <option value="page">Última página</option>
                 <option value="general">Modo Geral</option>
-              </select>
+              </OptionSelect>
               <Button
                 type="submit"
                 size="sm"

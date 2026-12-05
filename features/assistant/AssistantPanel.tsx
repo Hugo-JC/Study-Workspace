@@ -37,6 +37,7 @@ import type {
   ContextMode,
   KnowledgeChunk,
 } from '@/types/workspace';
+import { OptionSelect } from '@/components/ui/option-select';
 
 interface AssistantPanelProps {
   threadId?: string | null;
@@ -666,7 +667,7 @@ export function AssistantPanel({
                   <label className="mb-1.5 block font-medium text-muted-foreground">
                     Caderno para consultar
                   </label>
-                  <select
+                  <OptionSelect
                     value={effectiveNotebookId || ''}
                     onChange={(e) => {
                       const nbId = e.target.value;
@@ -684,7 +685,7 @@ export function AssistantPanel({
                         {n.title}
                       </option>
                     ))}
-                  </select>
+                  </OptionSelect>
                 </div>
               )}
 
@@ -693,7 +694,7 @@ export function AssistantPanel({
                   <label className="mb-1.5 block font-medium text-muted-foreground">
                     Página para consultar
                   </label>
-                  <select
+                  <OptionSelect
                     value={effectivePageId || data.lastVisitedPageId || ''}
                     onChange={(e) => {
                       const pgId = e.target.value;
@@ -711,7 +712,7 @@ export function AssistantPanel({
                         {p.title}
                       </option>
                     ))}
-                  </select>
+                  </OptionSelect>
                 </div>
               )}
 
