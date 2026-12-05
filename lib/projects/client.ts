@@ -5,6 +5,13 @@ export interface SharedProject {
   version: number;
   owner_id: string;
   updated_at: string;
+  kind: 'project' | 'notebook';
+}
+export interface SharedVersion {
+  version: number;
+  content: string;
+  author_name: string;
+  created_at: string;
 }
 export interface SharedInvitation {
   id: string;

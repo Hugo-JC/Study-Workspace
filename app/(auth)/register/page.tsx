@@ -34,12 +34,13 @@ export default function RegisterPage() {
       email,
       password,
       options: {
+        emailRedirectTo: process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL ?? `${window.location.origin}/auth/callback`,
         data: { display_name: name.trim() || 'Estudante' },
       },
     });
     setLoading(false);
     if (signUpErr) {
-      setError(signUpErr.message);
+      setError(signUpErr.status === 429 ? 'Demasiadas tentativas. Tenta novamente mais tarde.' : signUpErr.code === 'weak_password' ? 'Escolhe uma palavra-passe mais forte.' : 'Não foi possível criar a conta. Verifica os dados e tenta novamente.');
       return;
     }
     setMessage('Conta criada. Verifica o teu email para confirmar o acesso.');

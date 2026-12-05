@@ -1,0 +1,17 @@
+begin;
+alter table public.shared_projects add column kind text not null default 'project' check (kind in ('project','notebook'));
+create table public.shared_project_versions (project_id uuid not null references public.shared_projects(id) on delete cascade, version integer not null, content text not null, author_id uuid references auth.users(id) on delete set null, created_at timestamptz not null default now(), primary key (project_id, version));
+alter table public.shared_project_versions enable row level security;
+revoke all on public.shared_project_versions from public, anon, authenticated;
+grant select on public.shared_project_versions to authenticated;
+create policy shared_versions_read on public.shared_project_versions for select to authenticated using (public.shared_project_access(project_id));
+insert into public.shared_project_versions(project_id, version, content, author_id, created_at) select id, version, content, owner_id, updated_at from public.shared_projects;
+create function public.record_shared_project_version() returns trigger language plpgsql security definer set search_path = '' as $$ begin insert into public.shared_project_versions(project_id,version,content,author_id,created_at) values(new.id,new.version,new.content,auth.uid(),new.updated_at); return new; end; $$;
+revoke all on function public.record_shared_project_version() from public, anon, authenticated;
+create trigger shared_project_version_on_insert after insert on public.shared_projects for each row execute function public.record_shared_project_version();
+create trigger shared_project_version_on_update after update of version on public.shared_projects for each row when (old.version is distinct from new.version) execute function public.record_shared_project_version();
+create function public.create_shared_notebook_copy(p_title text,p_content text) returns uuid language plpgsql security definer set search_path = '' as $$ declare v_id uuid; begin if auth.uid() is null then raise exception 'authentication_required'; end if; if p_title is null or length(trim(p_title)) < 1 or length(trim(p_title)) > 120 or p_content is null or length(p_content)>100000 then raise exception 'invalid_content'; end if; insert into public.shared_projects(owner_id,title,content,kind) values(auth.uid(),trim(p_title),p_content,'notebook') returning id into v_id; return v_id; end; $$;
+create function public.list_shared_project_versions(p_project_id uuid) returns table(version integer,content text,author_name text,created_at timestamptz) language plpgsql stable security definer set search_path = '' as $$ begin if auth.uid() is null or not public.shared_project_access(p_project_id) then raise exception 'not_authorized'; end if; return query select v.version,v.content,coalesce(nullif(u.raw_user_meta_data->>'display_name',''),'Colaborador'),v.created_at from public.shared_project_versions v left join auth.users u on u.id=v.author_id where v.project_id=p_project_id order by v.version desc limit 100; end; $$;
+revoke all on function public.create_shared_notebook_copy(text,text), public.list_shared_project_versions(uuid) from public, anon;
+grant execute on function public.create_shared_notebook_copy(text,text), public.list_shared_project_versions(uuid) to authenticated;
+commit;

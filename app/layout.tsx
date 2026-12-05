@@ -66,7 +66,7 @@ export default function RootLayout({
     <html
       lang="pt"
       className={cn(
-        'dark font-sans',
+        'dark bg-background font-sans',
         dmSans.variable,
         plusJakarta.variable,
         lora.variable,

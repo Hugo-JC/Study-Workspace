@@ -8,6 +8,7 @@ export const dynamic = 'force-dynamic';
 const uuid = z.string().uuid();
 const actionSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('create'), title: z.string().trim().min(1).max(120) }),
+  z.object({ action: z.literal('share-notebook'), title: z.string().trim().min(1).max(120), content: z.string().max(100000) }),
   z.object({ action: z.literal('invite'), projectId: uuid, email: z.string().trim().email().max(254) }),
   z.object({ action: z.literal('respond'), invitationId: uuid, accept: z.boolean() }),
   z.object({ action: z.literal('save'), projectId: uuid, content: z.string().max(100000), version: z.number().int().positive() }),
@@ -31,11 +32,18 @@ async function authenticatedClient() {
   return error || !user ? null : { client, user };
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const auth = await authenticatedClient();
   if (!auth) return NextResponse.json({ error: 'Inicia sessão para usar projetos partilhados.' }, { status: 401 });
+  const projectId = new URL(request.url).searchParams.get('history');
+  if (projectId) {
+    if (!uuid.safeParse(projectId).success) return NextResponse.json({ error: 'Projeto inválido.' }, { status: 400 });
+    const { data, error } = await auth.client.rpc('list_shared_project_versions', { p_project_id: projectId });
+    if (error) return NextResponse.json({ error: 'Não foi possível carregar o histórico.' }, { status: 403 });
+    return NextResponse.json({ versions: data }, { headers: { 'Cache-Control': 'private, no-store' } });
+  }
   const [projects, invitations] = await Promise.all([
-    auth.client.from('shared_projects').select('id,title,content,version,owner_id,updated_at').order('updated_at', { ascending: false }),
+    auth.client.from('shared_projects').select('id,title,content,version,owner_id,updated_at,kind').order('updated_at', { ascending: false }),
     auth.client.rpc('list_shared_invitations'),
   ]);
   if (projects.error || invitations.error) return NextResponse.json({ error: 'Não foi possível carregar os projetos e convites.' }, { status: 500 });
@@ -57,6 +65,11 @@ export async function POST(request: Request) {
 
   if (input.action === 'create') {
     const { data, error } = await auth.client.rpc('create_shared_project', { p_title: input.title });
+    if (error) return NextResponse.json({ error: errorMessage(error.message) }, { status: 400 });
+    return NextResponse.json({ id: data });
+  }
+  if (input.action === 'share-notebook') {
+    const { data, error } = await auth.client.rpc('create_shared_notebook_copy', { p_title: input.title, p_content: input.content });
     if (error) return NextResponse.json({ error: errorMessage(error.message) }, { status: 400 });
     return NextResponse.json({ id: data });
   }

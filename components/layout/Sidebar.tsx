@@ -27,6 +27,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { useAccount } from '@/hooks/use-account';
 import { useUIStore } from '@/stores/ui-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
@@ -104,6 +105,9 @@ export function Sidebar() {
 
   const notebooks = useWorkspaceStore((s) => s.data.notebooks);
   const profile = useWorkspaceStore((s) => s.data.profile);
+  const { data: account } = useAccount();
+  const displayName = account ? (account.user_metadata?.display_name || account.email?.split('@')[0] || 'Estudante') : profile.display_name;
+  const email = account ? (account.email || '') : profile.email;
 
   const quickNotebooks = notebooks
     .filter((n) => !n.archived_at)
@@ -267,14 +271,14 @@ export function Sidebar() {
         {(!collapsed || isMobile) && (
           <div className="flex items-center gap-3 rounded-xl px-3 py-2">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sidebar-accent text-xs font-semibold text-foreground">
-              {profile.display_name.slice(0, 1).toUpperCase()}
+              {String(displayName).slice(0, 1).toUpperCase()}
             </div>
             <div className="min-w-0">
               <p className="truncate text-xs font-semibold text-foreground">
-                {profile.display_name}
+                {displayName}
               </p>
               <p className="truncate text-[11px] text-muted-foreground">
-                {profile.email}
+                {email}
               </p>
             </div>
           </div>

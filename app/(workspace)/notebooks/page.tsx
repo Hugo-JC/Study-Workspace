@@ -7,12 +7,14 @@ import {
   Archive,
   LayoutGrid,
   List as ListIcon,
+  MoreHorizontal,
   Pencil,
   Plus,
   Search,
   Star,
   Trash2,
 } from 'lucide-react';
+import { ShareNotebook } from '@/components/projects/ShareNotebook';
 import { FormattedDate } from '@/components/shared/FormattedDate';
 import { NotebookIconBadge } from '@/components/shared/MascotLogo';
 import { Button } from '@/components/ui/button';
@@ -24,6 +26,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
@@ -234,7 +237,7 @@ export default function NotebooksPage() {
             return (
               <div
                 key={nb.id}
-                className="surface-card group flex flex-col justify-between overflow-hidden rounded-2xl transition-colors duration-150 hover:bg-surface-elevated/60"
+                className="surface-card group flex flex-col justify-between overflow-hidden rounded-2xl transition-all duration-200 hover:-translate-y-0.5 hover:bg-surface-elevated/60 hover:shadow-lg focus-within:ring-2 focus-within:ring-ring"
               >
                 <div>
                   {/* Optional Subtle Cover Strip */}
@@ -261,54 +264,19 @@ export default function NotebooksPage() {
                       </Link>
 
                       <div className="flex shrink-0 items-center gap-0.5 pt-2">
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(nb)}
-                          aria-label={`Personalizar ${nb.title}`}
-                          className="flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            updateNotebook(nb.id, { is_favorite: !nb.is_favorite })
-                          }
-                          aria-label={`Favorito: ${nb.title}`}
-                          className="flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
-                        >
-                          <Star
-                            className={`h-3.5 w-3.5 ${
-                              nb.is_favorite ? 'fill-warning text-warning' : ''
-                            }`}
-                          />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            updateNotebook(nb.id, {
-                              archived_at: nb.archived_at
-                                ? null
-                                : new Date().toISOString(),
-                            })
-                          }
-                          aria-label={
-                            nb.archived_at
-                              ? `Restaurar ${nb.title}`
-                              : `Arquivar ${nb.title}`
-                          }
-                          className="flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
-                        >
-                          <Archive className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => deleteNotebook(nb.id)}
-                          aria-label={`Eliminar ${nb.title}`}
-                          className="flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-surface-hover hover:text-danger"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                        {nb.is_favorite && <Star className="size-4 fill-warning text-warning" aria-label="Favorito" />}
+                        <ShareNotebook notebook={nb} />
+                        <DropdownMenu>
+                          <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon-sm" aria-label={`Mais opções para ${nb.title}`} />}><MoreHorizontal /></DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuGroup>
+                              <DropdownMenuItem onClick={() => openEditModal(nb)}><Pencil /> Personalizar</DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => updateNotebook(nb.id, { is_favorite: !nb.is_favorite })}><Star /> {nb.is_favorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}</DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => updateNotebook(nb.id, { archived_at: nb.archived_at ? null : new Date().toISOString() })}><Archive /> {nb.archived_at ? 'Restaurar' : 'Arquivar'}</DropdownMenuItem>
+                              <DropdownMenuItem variant="destructive" onClick={() => { if (window.confirm(`Eliminar o caderno ${nb.title} e as suas páginas?`)) deleteNotebook(nb.id); }}><Trash2 /> Eliminar</DropdownMenuItem>
+                            </DropdownMenuGroup>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </div>
                     </div>
 
@@ -377,6 +345,7 @@ export default function NotebooksPage() {
                   <span className="hidden tabular-nums sm:inline">
                     {pageCount} pág · {sourceCount} fontes
                   </span>
+                  <ShareNotebook notebook={nb} />
                   <button
                     type="button"
                     onClick={() => openEditModal(nb)}

@@ -15,6 +15,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
+import { useAccount } from '@/hooks/use-account';
+import { createClient } from '@/lib/supabase/client';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 import type { ContextMode, ThemePreference } from '@/types/workspace';
@@ -27,8 +29,10 @@ export default function SettingsPage() {
   const exportAllNotesMarkdown = useWorkspaceStore((s) => s.exportAllNotesMarkdown);
   const resetWorkspace = useWorkspaceStore((s) => s.resetWorkspace);
 
+  const { data: account } = useAccount();
+  const [profileError, setProfileError] = useState('');
   const [draftName, setDraftName] = useState<string | null>(null);
-  const nameInput = draftName ?? data.profile.display_name;
+  const nameInput = draftName ?? (account?.user_metadata?.display_name || data.profile.display_name);
   const [savedBanner, setSavedBanner] = useState(false);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [health, setHealth] = useState<{
@@ -72,9 +76,17 @@ export default function SettingsPage() {
     ? Math.min(100, Math.round((aiQuota.used / Math.max(1, aiQuota.limit)) * 100))
     : 0;
 
-  const handleSaveProfile = (e: React.FormEvent) => {
+  const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    updateProfile(nameInput);
+    const name = nameInput.trim();
+    if (!name) { setProfileError('Introduz um nome de exibição.'); return; }
+    setProfileError('');
+    if (account) {
+      const client = createClient();
+      const { error } = await client!.auth.updateUser({ data: { display_name: name } });
+      if (error) { setProfileError('Não foi possível atualizar o perfil. Tenta novamente.'); return; }
+    }
+    updateProfile(name);
     setDraftName(null);
     setSavedBanner(true);
     setTimeout(() => setSavedBanner(false), 1800);
@@ -127,6 +139,7 @@ export default function SettingsPage() {
             <span>{savedBanner ? 'Guardado' : 'Guardar perfil'}</span>
           </Button>
         </form>
+        {profileError && <p role="alert" className="text-sm text-danger">{profileError}</p>}
       </section>
 
       {/* Appearance & Language */}
