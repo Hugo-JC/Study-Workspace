@@ -11,6 +11,7 @@ import {
   Sun,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Notifications } from '@/components/projects/Notifications';
 import { useUIStore } from '@/stores/ui-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
@@ -28,6 +29,7 @@ export function Topbar() {
 
   const breadcrumb = (() => {
     if (pathname === '/home') return [{ label: 'Início', href: '/home' }];
+    if (pathname === '/projects') return [{ label: 'Projetos partilhados', href: '/projects' }];
     if (pathname === '/notebooks') return [{ label: 'Cadernos', href: '/notebooks' }];
     if (pathname.startsWith('/notebooks/')) {
       const id = pathname.split('/')[2];
@@ -117,6 +119,7 @@ export function Topbar() {
 
       {/* Right actions */}
       <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+        <Notifications />
         <Button
           type="button"
           variant="ghost"

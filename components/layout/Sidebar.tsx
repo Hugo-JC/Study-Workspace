@@ -14,6 +14,7 @@ import {
   Settings,
   Sparkles,
   Star,
+  Users,
 } from 'lucide-react';
 import { MascotLogo, NotebookIconBadge } from '@/components/shared/MascotLogo';
 import {
@@ -32,6 +33,7 @@ import { useWorkspaceStore } from '@/stores/workspace-store';
 const PRIMARY_LINKS = [
   { href: '/home', label: 'Início', Icon: Home },
   { href: '/notebooks', label: 'Cadernos', Icon: BookOpen },
+  { href: '/projects', label: 'Projetos partilhados', Icon: Users },
   { href: '/library', label: 'Biblioteca', Icon: FolderOpen },
   { href: '/assistant', label: 'Assistente', Icon: Sparkles },
 ];
