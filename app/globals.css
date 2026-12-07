@@ -4,117 +4,117 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  /* Warm Paper Reading Palette (Light Mode) */
-  --background: #FBFBFA;
-  --surface: #FFFFFF;
-  --surface-elevated: #F3F3F1;
-  --surface-hover: #EAEAE7;
-  --foreground: #2F3437;
+  /* Cool paper and deep ink for comfortable reading */
+  --background: #F1F5F4;
+  --surface: #FAFCFB;
+  --surface-elevated: #E8EFED;
+  --surface-hover: #DAE7E3;
+  --foreground: #20363B;
 
-  --card: #FFFFFF;
-  --card-foreground: #2F3437;
-  --popover: #FFFFFF;
-  --popover-foreground: #2F3437;
+  --card: #FAFCFB;
+  --card-foreground: #20363B;
+  --popover: #FAFCFB;
+  --popover-foreground: #20363B;
 
-  --primary: #2F3437;
-  --primary-hover: #1E2225;
-  --primary-foreground: #FFFFFF;
+  --primary: #315E65;
+  --primary-hover: #264B52;
+  --primary-foreground: #FAFCFB;
 
-  --secondary: #F3F3F1;
-  --secondary-foreground: #2F3437;
+  --secondary: #E8EFED;
+  --secondary-foreground: #20363B;
 
-  --muted: #F3F3F1;
-  --muted-foreground: #71706B;
+  --muted: #E8EFED;
+  --muted-foreground: #52696B;
 
-  --accent: rgba(15, 118, 110, 0.1);
-  --accent-foreground: #0F766E;
+  --accent: rgba(67, 122, 117, 0.12);
+  --accent-foreground: #326A66;
 
-  --accent-teal: #0F766E;
-  --accent-blue: #2383E2;
-  --success: #16A34A;
-  --warning: #C27803;
-  --danger: #DC2626;
-  --destructive: #DC2626;
+  --accent-teal: #326A66;
+  --accent-blue: #426F87;
+  --success: #34765D;
+  --warning: #94621F;
+  --danger: #B34747;
+  --destructive: #B34747;
 
-  --border: rgba(55, 53, 47, 0.09);
-  --input: rgba(55, 53, 47, 0.14);
-  --ring: rgba(15, 118, 110, 0.35);
+  --border: rgba(32, 54, 59, 0.10);
+  --input: rgba(32, 54, 59, 0.18);
+  --ring: rgba(50, 106, 102, 0.42);
 
-  --chart-1: #0F766E;
-  --chart-2: #2383E2;
-  --chart-3: #71706B;
-  --chart-4: #A8A7A2;
-  --chart-5: #E2E2DE;
+  --chart-1: #326A66;
+  --chart-2: #426F87;
+  --chart-3: #718D87;
+  --chart-4: #9AADA9;
+  --chart-5: #CEDCD8;
 
   --radius: 0.75rem;
 
-  --sidebar: #F4F4F2;
-  --sidebar-foreground: #2F3437;
-  --sidebar-primary: #2F3437;
-  --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #E9E9E6;
-  --sidebar-accent-foreground: #2F3437;
-  --sidebar-border: rgba(55, 53, 47, 0.08);
-  --sidebar-ring: rgba(15, 118, 110, 0.32);
+  --sidebar: #E8EFED;
+  --sidebar-foreground: #20363B;
+  --sidebar-primary: #315E65;
+  --sidebar-primary-foreground: #FAFCFB;
+  --sidebar-accent: #DAE7E3;
+  --sidebar-accent-foreground: #20363B;
+  --sidebar-border: rgba(32, 54, 59, 0.08);
+  --sidebar-ring: rgba(50, 106, 102, 0.42);
 
-  --shadow-card: 0 1px 2px rgba(15, 15, 15, 0.03), 0 0 0 1px rgba(55, 53, 47, 0.07);
-  --shadow-float: 0 12px 32px -8px rgba(15, 15, 15, 0.14), 0 0 0 1px rgba(55, 53, 47, 0.09);
+  --shadow-card: 0 2px 8px rgba(32, 54, 59, 0.035), 0 0 0 1px rgba(32, 54, 59, 0.055);
+  --shadow-float: 0 12px 32px -8px rgba(32, 54, 59, 0.16), 0 0 0 1px rgba(32, 54, 59, 0.08);
 }
 
 .dark {
-  /* Warm Obsidian / Charcoal Reading Palette (Notion-inspired Dark Mode) */
-  --background: #191919;
-  --surface: #202020;
-  --surface-elevated: #262626;
-  --surface-hover: #2F2F2F;
-  --foreground: #E8E8E5;
+  /* Blue-green ink with softened contrast for evening study */
+  --background: #172327;
+  --surface: #203035;
+  --surface-elevated: #293B3F;
+  --surface-hover: #344A4D;
+  --foreground: #E3EEEA;
 
-  --card: #202020;
-  --card-foreground: #E8E8E5;
-  --popover: #252525;
-  --popover-foreground: #E8E8E5;
+  --card: #203035;
+  --card-foreground: #E3EEEA;
+  --popover: #293B3F;
+  --popover-foreground: #E3EEEA;
 
-  --primary: #EAEAE7;
-  --primary-hover: #D6D6D2;
-  --primary-foreground: #191919;
+  --primary: #B4D3CA;
+  --primary-hover: #CBE2DA;
+  --primary-foreground: #172D2E;
 
-  --secondary: #262626;
-  --secondary-foreground: #E8E8E5;
+  --secondary: #293B3F;
+  --secondary-foreground: #E3EEEA;
 
-  --muted: #262626;
-  --muted-foreground: #9B9A97;
+  --muted: #293B3F;
+  --muted-foreground: #A9BDB9;
 
-  --accent: rgba(45, 212, 191, 0.12);
-  --accent-foreground: #5EEAD4;
+  --accent: rgba(151, 200, 186, 0.12);
+  --accent-foreground: #A8D5C8;
 
-  --accent-teal: #2DD4BF;
-  --accent-blue: #3B9AE1;
-  --success: #34D399;
-  --warning: #F5B841;
-  --danger: #F87171;
-  --destructive: #F87171;
+  --accent-teal: #9BCDBF;
+  --accent-blue: #A4C6D4;
+  --success: #9BCDB0;
+  --warning: #DEC18A;
+  --danger: #E5A29E;
+  --destructive: #E5A29E;
 
-  --border: rgba(255, 255, 255, 0.075);
-  --input: rgba(255, 255, 255, 0.12);
-  --ring: rgba(45, 212, 191, 0.32);
+  --border: rgba(222, 238, 233, 0.08);
+  --input: rgba(222, 238, 233, 0.16);
+  --ring: rgba(155, 205, 191, 0.48);
 
-  --chart-1: #2DD4BF;
-  --chart-2: #3B9AE1;
-  --chart-3: #9B9A97;
-  --chart-4: #5C5B58;
-  --chart-5: #31312F;
+  --chart-1: #9BCDBF;
+  --chart-2: #A4C6D4;
+  --chart-3: #A9BDB9;
+  --chart-4: #66827C;
+  --chart-5: #415A58;
 
-  --sidebar: #202020;
-  --sidebar-foreground: #E8E8E5;
-  --sidebar-primary: #EAEAE7;
-  --sidebar-primary-foreground: #191919;
-  --sidebar-accent: #2C2C2C;
-  --sidebar-accent-foreground: #E8E8E5;
-  --sidebar-border: rgba(255, 255, 255, 0.065);
-  --sidebar-ring: rgba(45, 212, 191, 0.32);
+  --sidebar: #1D2C30;
+  --sidebar-foreground: #E3EEEA;
+  --sidebar-primary: #B4D3CA;
+  --sidebar-primary-foreground: #172D2E;
+  --sidebar-accent: #2A3D40;
+  --sidebar-accent-foreground: #E3EEEA;
+  --sidebar-border: rgba(222, 238, 233, 0.07);
+  --sidebar-ring: rgba(155, 205, 191, 0.48);
 
-  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.025) inset, 0 0 0 1px rgba(255, 255, 255, 0.07);
-  --shadow-float: 0 16px 40px -10px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.09);
+  --shadow-card: 0 1px 0 rgba(222, 238, 233, 0.025) inset, 0 0 0 1px rgba(222, 238, 233, 0.055);
+  --shadow-float: 0 16px 40px -10px rgba(8, 20, 22, 0.55), 0 0 0 1px rgba(222, 238, 233, 0.09);
 }
 
 @theme inline {
@@ -406,8 +406,8 @@ h4,
 }
 
 .tiptap-editor .ProseMirror div[data-callout="true"] {
-  background-color: rgba(45, 212, 191, 0.07);
-  border: 1px solid rgba(45, 212, 191, 0.22);
+  background-color: var(--accent);
+  border: 1px solid var(--ring);
   border-radius: 0.75rem;
   padding: 0.95rem 1.2rem;
   margin: 1.1rem 0;
