@@ -4,117 +4,122 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  /* Cool paper and deep ink for comfortable reading */
-  --background: #F1F5F4;
-  --surface: #FAFCFB;
-  --surface-elevated: #E8EFED;
-  --surface-hover: #DAE7E3;
-  --foreground: #20363B;
+  /* Warm Slate & Ivory */
+  --background: #FAF9F6;
+  --surface: #FAF9F6;
+  --surface-elevated: #F2F0EB;
+  --surface-hover: #EAE7E0;
+  --foreground: #232529;
 
-  --card: #FAFCFB;
-  --card-foreground: #20363B;
-  --popover: #FAFCFB;
-  --popover-foreground: #20363B;
+  --card: #FAF9F6;
+  --card-foreground: #232529;
+  --popover: #FAF9F6;
+  --popover-foreground: #232529;
 
-  --primary: #315E65;
-  --primary-hover: #264B52;
-  --primary-foreground: #FAFCFB;
+  --primary: #C85A32;
+  --primary-hover: #DC7753;
+  --primary-foreground: #0A0C0E;
 
-  --secondary: #E8EFED;
-  --secondary-foreground: #20363B;
+  --secondary: #F2F0EB;
+  --secondary-foreground: #232529;
 
-  --muted: #E8EFED;
-  --muted-foreground: #52696B;
+  --muted: #F2F0EB;
+  --muted-foreground: #686C73;
 
-  --accent: rgba(67, 122, 117, 0.12);
-  --accent-foreground: #326A66;
+  --accent: rgba(200, 90, 50, 0.10);
+  --accent-foreground: #A44423;
 
-  --accent-teal: #326A66;
-  --accent-blue: #426F87;
-  --success: #34765D;
-  --warning: #94621F;
+  --accent-teal: #A44423;
+  --accent-blue: #2B6CB0;
+  --success: #28754E;
+  --warning: #A54719;
   --danger: #B34747;
   --destructive: #B34747;
+  --info-surface: #EAF2F8;
+  --success-surface: #EAF6EE;
+  --warning-surface: #FDF3E7;
 
-  --border: rgba(32, 54, 59, 0.10);
-  --input: rgba(32, 54, 59, 0.18);
-  --ring: rgba(50, 106, 102, 0.42);
+  --border: #E4E2DC;
+  --input: #D1CEC7;
+  --ring: rgba(200, 90, 50, 0.46);
 
-  --chart-1: #326A66;
-  --chart-2: #426F87;
-  --chart-3: #718D87;
-  --chart-4: #9AADA9;
-  --chart-5: #CEDCD8;
+  --chart-1: #C85A32;
+  --chart-2: #2B6CB0;
+  --chart-3: #2F855A;
+  --chart-4: #686C73;
+  --chart-5: #E4E2DC;
 
   --radius: 0.75rem;
 
-  --sidebar: #E8EFED;
-  --sidebar-foreground: #20363B;
-  --sidebar-primary: #315E65;
-  --sidebar-primary-foreground: #FAFCFB;
-  --sidebar-accent: #DAE7E3;
-  --sidebar-accent-foreground: #20363B;
-  --sidebar-border: rgba(32, 54, 59, 0.08);
-  --sidebar-ring: rgba(50, 106, 102, 0.42);
+  --sidebar: #F2F0EB;
+  --sidebar-foreground: #232529;
+  --sidebar-primary: #C85A32;
+  --sidebar-primary-foreground: #0A0C0E;
+  --sidebar-accent: #EAE7E0;
+  --sidebar-accent-foreground: #232529;
+  --sidebar-border: #E4E2DC;
+  --sidebar-ring: rgba(200, 90, 50, 0.46);
 
-  --shadow-card: 0 2px 8px rgba(32, 54, 59, 0.035), 0 0 0 1px rgba(32, 54, 59, 0.055);
-  --shadow-float: 0 12px 32px -8px rgba(32, 54, 59, 0.16), 0 0 0 1px rgba(32, 54, 59, 0.08);
+  --shadow-card: 0 2px 8px rgba(35, 37, 41, 0.035), 0 0 0 1px rgba(35, 37, 41, 0.07);
+  --shadow-float: 0 12px 32px -8px rgba(35, 37, 41, 0.16), 0 0 0 1px rgba(35, 37, 41, 0.09);
 }
 
 .dark {
-  /* Blue-green ink with softened contrast for evening study */
-  --background: #172327;
-  --surface: #203035;
-  --surface-elevated: #293B3F;
-  --surface-hover: #344A4D;
-  --foreground: #E3EEEA;
+  --background: #18191C;
+  --surface: #212328;
+  --surface-elevated: #292C32;
+  --surface-hover: #33363D;
+  --foreground: #E6E6E3;
 
-  --card: #203035;
-  --card-foreground: #E3EEEA;
-  --popover: #293B3F;
-  --popover-foreground: #E3EEEA;
+  --card: #212328;
+  --card-foreground: #E6E6E3;
+  --popover: #212328;
+  --popover-foreground: #E6E6E3;
 
-  --primary: #B4D3CA;
-  --primary-hover: #CBE2DA;
-  --primary-foreground: #172D2E;
+  --primary: #E57A54;
+  --primary-hover: #F08E6A;
+  --primary-foreground: #18191C;
 
-  --secondary: #293B3F;
-  --secondary-foreground: #E3EEEA;
+  --secondary: #292C32;
+  --secondary-foreground: #E6E6E3;
 
-  --muted: #293B3F;
-  --muted-foreground: #A9BDB9;
+  --muted: #292C32;
+  --muted-foreground: #A7ABB3;
 
-  --accent: rgba(151, 200, 186, 0.12);
-  --accent-foreground: #A8D5C8;
+  --accent: rgba(229, 122, 84, 0.12);
+  --accent-foreground: #EFA386;
 
-  --accent-teal: #9BCDBF;
-  --accent-blue: #A4C6D4;
-  --success: #9BCDB0;
-  --warning: #DEC18A;
+  --accent-teal: #EFA386;
+  --accent-blue: #94BFE8;
+  --success: #8FCFA8;
+  --warning: #F0B28D;
   --danger: #E5A29E;
   --destructive: #E5A29E;
+  --info-surface: #1D2B36;
+  --success-surface: #1B2E24;
+  --warning-surface: #33271A;
 
-  --border: rgba(222, 238, 233, 0.08);
-  --input: rgba(222, 238, 233, 0.16);
-  --ring: rgba(155, 205, 191, 0.48);
+  --border: #2E3138;
+  --input: #444750;
+  --ring: rgba(229, 122, 84, 0.5);
 
-  --chart-1: #9BCDBF;
-  --chart-2: #A4C6D4;
-  --chart-3: #A9BDB9;
-  --chart-4: #66827C;
-  --chart-5: #415A58;
+  --chart-1: #E57A54;
+  --chart-2: #94BFE8;
+  --chart-3: #8FCFA8;
+  --chart-4: #8E929B;
+  --chart-5: #2E3138;
 
-  --sidebar: #1D2C30;
-  --sidebar-foreground: #E3EEEA;
-  --sidebar-primary: #B4D3CA;
-  --sidebar-primary-foreground: #172D2E;
-  --sidebar-accent: #2A3D40;
-  --sidebar-accent-foreground: #E3EEEA;
-  --sidebar-border: rgba(222, 238, 233, 0.07);
-  --sidebar-ring: rgba(155, 205, 191, 0.48);
+  --sidebar: #212328;
+  --sidebar-foreground: #E6E6E3;
+  --sidebar-primary: #E57A54;
+  --sidebar-primary-foreground: #18191C;
+  --sidebar-accent: #2E3138;
+  --sidebar-accent-foreground: #E6E6E3;
+  --sidebar-border: #2E3138;
+  --sidebar-ring: rgba(229, 122, 84, 0.5);
 
-  --shadow-card: 0 1px 0 rgba(222, 238, 233, 0.025) inset, 0 0 0 1px rgba(222, 238, 233, 0.055);
-  --shadow-float: 0 16px 40px -10px rgba(8, 20, 22, 0.55), 0 0 0 1px rgba(222, 238, 233, 0.09);
+  --shadow-card: 0 1px 0 rgba(230, 230, 227, 0.025) inset, 0 0 0 1px rgba(230, 230, 227, 0.06);
+  --shadow-float: 0 16px 40px -10px rgba(10, 12, 14, 0.55), 0 0 0 1px rgba(230, 230, 227, 0.09);
 }
 
 @theme inline {
@@ -143,6 +148,9 @@
   --color-destructive: var(--destructive);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  --color-info-surface: var(--info-surface);
+  --color-success-surface: var(--success-surface);
+  --color-warning-surface: var(--warning-surface);
   --color-danger: var(--danger);
   --color-ring: var(--ring);
 
@@ -406,8 +414,8 @@ h4,
 }
 
 .tiptap-editor .ProseMirror div[data-callout="true"] {
-  background-color: var(--accent);
-  border: 1px solid var(--ring);
+  background-color: var(--info-surface);
+  border: 1px solid var(--border);
   border-radius: 0.75rem;
   padding: 0.95rem 1.2rem;
   margin: 1.1rem 0;
