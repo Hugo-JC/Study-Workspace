@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { LayoutGrid, List as ListIcon, Plus, Search, X } from 'lucide-react';
+import { Archive, BookOpen, LayoutGrid, List as ListIcon, Plus, Search, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { NotebookCard, NotebookRow, type NotebookCardActions } from '@/components/notebooks/NotebookCard';
 import { SharedWithYou } from '@/components/notebooks/SharedWithYou';
@@ -214,7 +214,9 @@ export default function NotebooksPage() {
 
       {filtered.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border px-6 py-16 text-center">
-          <span className="text-4xl">{search ? '🔎' : showArchived ? '🗄️' : '📓'}</span>
+          <span className="flex size-12 items-center justify-center rounded-2xl bg-surface-elevated text-muted-foreground" aria-hidden="true">
+            {search ? <Search className="size-5" /> : showArchived ? <Archive className="size-5" /> : <BookOpen className="size-5" />}
+          </span>
           <p className="font-heading text-base font-semibold text-foreground">
             {search ? 'Nenhum caderno encontrado' : showArchived ? 'Nenhum caderno arquivado' : 'Cria o teu primeiro caderno'}
           </p>
@@ -334,6 +336,7 @@ export default function NotebooksPage() {
                     type="button"
                     title={sw.label}
                     aria-label={sw.label}
+                    aria-pressed={color === sw.value}
                     onClick={() => setColor(sw.value)}
                     className={`h-7 w-7 rounded-full border transition-transform ${
                       color === sw.value
@@ -358,6 +361,7 @@ export default function NotebooksPage() {
                     type="button"
                     onClick={() => setIcon(iconName)}
                     aria-label={`Ícone ${iconName}`}
+                    aria-pressed={icon === iconName}
                     className={`flex h-10 sm:h-9 items-center justify-center rounded-lg border transition-colors ${
                       icon === iconName
                         ? 'border-accent-teal bg-accent/40'
@@ -372,6 +376,8 @@ export default function NotebooksPage() {
                     key={emoji}
                     type="button"
                     onClick={() => setIcon(emoji)}
+                    aria-label={`Ícone ${emoji}`}
+                    aria-pressed={icon === emoji}
                     className={`flex h-10 sm:h-9 items-center justify-center rounded-lg border text-base transition-colors ${
                       icon === emoji
                         ? 'border-accent-teal bg-accent/40'
@@ -406,6 +412,7 @@ export default function NotebooksPage() {
                     key={preset.id}
                     type="button"
                     onClick={() => setCover(preset.id)}
+                    aria-pressed={cover === preset.id}
                     className={`overflow-hidden rounded-xl border text-left transition-all ${
                       cover === preset.id
                         ? 'border-accent-teal ring-1 ring-accent-teal/40'

@@ -78,7 +78,10 @@ export function Topbar() {
   })();
 
   const toggleQuickTheme = () => {
-    setTheme(currentTheme === 'light' ? 'dark' : 'light');
+    const isDark = currentTheme === 'system'
+      ? document.documentElement.classList.contains('dark')
+      : currentTheme === 'dark';
+    setTheme(isDark ? 'light' : 'dark');
   };
 
   return (

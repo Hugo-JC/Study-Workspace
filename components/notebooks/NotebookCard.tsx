@@ -55,12 +55,11 @@ export const NotebookCard = memo(function NotebookCard(props: Props) {
   const cover = getCoverGradient(notebook.cover) || `linear-gradient(135deg, ${notebook.color || '#2DD4BF'}40 0%, ${notebook.color || '#2DD4BF'}10 100%)`;
 
   return (
-    <article className="surface-card group relative flex flex-col overflow-hidden rounded-2xl transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[var(--shadow-float)] focus-within:ring-2 focus-within:ring-ring/60">
+    <article className="surface-card group relative flex flex-col overflow-hidden rounded-2xl transition-shadow duration-150 hover:shadow-[var(--shadow-float)] focus-within:ring-2 focus-within:ring-ring/60">
       <Link href={`/notebooks/${notebook.id}`} className="absolute inset-0 z-0 rounded-2xl outline-none" aria-label={`Abrir ${notebook.title}`} />
 
-      <div className="relative h-24 w-full overflow-hidden" style={{ background: cover }}>
-        <div className="absolute inset-0 bg-gradient-to-t from-black/10 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-        <div className="absolute right-2 top-2 z-10 flex items-center gap-0.5 rounded-lg bg-surface/90 p-0.5 shadow-sm backdrop-blur transition-all duration-150 sm:translate-y-[-4px] sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-within:translate-y-0 sm:group-focus-within:opacity-100 has-[[data-popup-open]]:translate-y-0 has-[[data-popup-open]]:opacity-100">
+      <div className="pointer-events-none relative h-24 w-full overflow-hidden" style={{ background: cover }}>
+        <div className="pointer-events-auto absolute right-2 top-2 z-10 flex items-center gap-0.5 rounded-lg bg-surface/95 p-0.5 shadow-sm">
           <Tooltip>
             <TooltipTrigger render={<Button type="button" variant="ghost" size="icon-xs" aria-label={`Partilhar ${notebook.title}`} onClick={() => onShare(notebook)} />}>
               <Share2 />
@@ -71,9 +70,9 @@ export const NotebookCard = memo(function NotebookCard(props: Props) {
         </div>
       </div>
 
-      <div className="relative flex flex-1 flex-col px-4 pb-3">
+      <div className="pointer-events-none relative flex flex-1 flex-col px-4 pb-3">
         <div className="-mt-6 mb-2 flex items-end justify-between">
-          <span className="rounded-2xl bg-surface p-1 shadow-sm transition-transform duration-200 group-hover:scale-105">
+          <span className="rounded-2xl bg-surface p-1 shadow-sm">
             <NotebookIconBadge icon={notebook.icon} color={notebook.color} size="lg" />
           </span>
           <button
@@ -81,7 +80,7 @@ export const NotebookCard = memo(function NotebookCard(props: Props) {
             onClick={() => onToggleFavorite(notebook)}
             aria-label={notebook.is_favorite ? `Remover ${notebook.title} dos favoritos` : `Adicionar ${notebook.title} aos favoritos`}
             aria-pressed={notebook.is_favorite}
-            className={cn('relative z-10 flex size-7 items-center justify-center rounded-lg transition-all duration-150 hover:bg-surface-hover active:scale-90', notebook.is_favorite ? 'text-warning' : 'text-muted-foreground/0 group-hover:text-muted-foreground focus-visible:text-muted-foreground')}
+            className={cn('pointer-events-auto relative z-10 flex size-8 items-center justify-center rounded-lg transition-colors duration-150 hover:bg-surface-hover', notebook.is_favorite ? 'text-warning' : 'text-muted-foreground')}
           >
             <Star className={cn('size-4 transition-transform', notebook.is_favorite && 'fill-warning')} />
           </button>
@@ -92,7 +91,7 @@ export const NotebookCard = memo(function NotebookCard(props: Props) {
         </p>
 
         {recentPages.length > 0 && (
-          <ul className="relative z-10 mt-3 flex flex-col gap-0.5">
+          <ul className="pointer-events-auto relative z-10 mt-3 flex flex-col gap-0.5">
             {recentPages.map((page) => (
               <li key={page.id}>
                 <Link href={`/pages/${page.id}`} className="-mx-1.5 flex items-center gap-2 rounded-md px-1.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground">
@@ -131,7 +130,7 @@ export const NotebookRow = memo(function NotebookRow(props: Props) {
       </div>
       <span className="hidden shrink-0 text-xs tabular-nums text-muted-foreground md:inline">{pageCount} pág. · {sourceCount} fontes</span>
       <span className="hidden w-24 shrink-0 text-right text-xs tabular-nums text-muted-foreground sm:inline">{timeAgo(notebook.updated_at)}</span>
-      <div className="relative z-10 flex shrink-0 items-center gap-0.5 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 has-[[data-popup-open]]:opacity-100">
+      <div className="relative z-10 flex shrink-0 items-center gap-0.5">
         <Button type="button" variant="ghost" size="icon-xs" aria-label={notebook.is_favorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos'} onClick={() => onToggleFavorite(notebook)}>
           <Star className={cn(notebook.is_favorite && 'fill-warning text-warning')} />
         </Button>

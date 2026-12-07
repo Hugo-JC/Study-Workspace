@@ -4,46 +4,45 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  /* Warm Slate & Ivory */
-  --background: #FAF9F6;
-  --surface: #FAF9F6;
-  --surface-elevated: #F2F0EB;
-  --surface-hover: #EAE7E0;
-  --foreground: #232529;
+  --background: #F6F8FA;
+  --surface: #FFFFFF;
+  --surface-elevated: #ECF0F4;
+  --surface-hover: #E3EAF1;
+  --foreground: #202B36;
 
-  --card: #FAF9F6;
-  --card-foreground: #232529;
-  --popover: #FAF9F6;
-  --popover-foreground: #232529;
+  --card: #FFFFFF;
+  --card-foreground: #202B36;
+  --popover: #FFFFFF;
+  --popover-foreground: #202B36;
 
-  --primary: #C85A32;
-  --primary-hover: #DC7753;
-  --primary-foreground: #0A0C0E;
+  --primary: #315D87;
+  --primary-hover: #244B71;
+  --primary-foreground: #FFFFFF;
 
-  --secondary: #F2F0EB;
-  --secondary-foreground: #232529;
+  --secondary: #ECF0F4;
+  --secondary-foreground: #202B36;
 
-  --muted: #F2F0EB;
-  --muted-foreground: #686C73;
+  --muted: #ECF0F4;
+  --muted-foreground: #566675;
 
-  --accent: rgba(200, 90, 50, 0.10);
-  --accent-foreground: #A44423;
+  --accent: rgba(49, 93, 135, 0.10);
+  --accent-foreground: #315D87;
 
-  --accent-teal: #A44423;
-  --accent-blue: #2B6CB0;
+  --accent-teal: #315D87;
+  --accent-blue: #315D87;
   --success: #28754E;
-  --warning: #A54719;
+  --warning: #866B27;
   --danger: #B34747;
   --destructive: #B34747;
   --info-surface: #EAF2F8;
   --success-surface: #EAF6EE;
-  --warning-surface: #FDF3E7;
+  --warning-surface: #F7F3E5;
 
-  --border: #E4E2DC;
-  --input: #D1CEC7;
-  --ring: rgba(200, 90, 50, 0.46);
+  --border: #DDE4EB;
+  --input: #BECBD7;
+  --ring: rgba(49, 93, 135, 0.46);
 
-  --chart-1: #C85A32;
+  --chart-1: #315D87;
   --chart-2: #2B6CB0;
   --chart-3: #2F855A;
   --chart-4: #686C73;
@@ -51,14 +50,14 @@
 
   --radius: 0.75rem;
 
-  --sidebar: #F2F0EB;
-  --sidebar-foreground: #232529;
-  --sidebar-primary: #C85A32;
-  --sidebar-primary-foreground: #0A0C0E;
-  --sidebar-accent: #EAE7E0;
-  --sidebar-accent-foreground: #232529;
-  --sidebar-border: #E4E2DC;
-  --sidebar-ring: rgba(200, 90, 50, 0.46);
+  --sidebar: #ECF0F4;
+  --sidebar-foreground: #202B36;
+  --sidebar-primary: #315D87;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #DDE6EF;
+  --sidebar-accent-foreground: #202B36;
+  --sidebar-border: #DDE4EB;
+  --sidebar-ring: rgba(49, 93, 135, 0.46);
 
   --shadow-card: 0 2px 8px rgba(35, 37, 41, 0.035), 0 0 0 1px rgba(35, 37, 41, 0.07);
   --shadow-float: 0 12px 32px -8px rgba(35, 37, 41, 0.16), 0 0 0 1px rgba(35, 37, 41, 0.09);
@@ -76,8 +75,8 @@
   --popover: #212328;
   --popover-foreground: #E6E6E3;
 
-  --primary: #E57A54;
-  --primary-hover: #F08E6A;
+  --primary: #A7C8E8;
+  --primary-hover: #C0D9EF;
   --primary-foreground: #18191C;
 
   --secondary: #292C32;
@@ -86,24 +85,24 @@
   --muted: #292C32;
   --muted-foreground: #A7ABB3;
 
-  --accent: rgba(229, 122, 84, 0.12);
-  --accent-foreground: #EFA386;
+  --accent: rgba(167, 200, 232, 0.12);
+  --accent-foreground: #A7C8E8;
 
-  --accent-teal: #EFA386;
-  --accent-blue: #94BFE8;
+  --accent-teal: #A7C8E8;
+  --accent-blue: #A7C8E8;
   --success: #8FCFA8;
-  --warning: #F0B28D;
+  --warning: #D9CA93;
   --danger: #E5A29E;
   --destructive: #E5A29E;
   --info-surface: #1D2B36;
   --success-surface: #1B2E24;
-  --warning-surface: #33271A;
+  --warning-surface: #302D21;
 
   --border: #2E3138;
   --input: #444750;
-  --ring: rgba(229, 122, 84, 0.5);
+  --ring: rgba(167, 200, 232, 0.5);
 
-  --chart-1: #E57A54;
+  --chart-1: #A7C8E8;
   --chart-2: #94BFE8;
   --chart-3: #8FCFA8;
   --chart-4: #8E929B;
@@ -111,12 +110,12 @@
 
   --sidebar: #212328;
   --sidebar-foreground: #E6E6E3;
-  --sidebar-primary: #E57A54;
+  --sidebar-primary: #A7C8E8;
   --sidebar-primary-foreground: #18191C;
   --sidebar-accent: #2E3138;
   --sidebar-accent-foreground: #E6E6E3;
   --sidebar-border: #2E3138;
-  --sidebar-ring: rgba(229, 122, 84, 0.5);
+  --sidebar-ring: rgba(167, 200, 232, 0.5);
 
   --shadow-card: 0 1px 0 rgba(230, 230, 227, 0.025) inset, 0 0 0 1px rgba(230, 230, 227, 0.06);
   --shadow-float: 0 16px 40px -10px rgba(10, 12, 14, 0.55), 0 0 0 1px rgba(230, 230, 227, 0.09);
