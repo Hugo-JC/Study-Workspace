@@ -304,7 +304,7 @@ function Workspace({ project, userId, refresh, refreshing }: { project: SharedPr
 
       {/* Conflict banner */}
       {remoteAhead && dirty && (
-        <div role="alert" className="flex flex-col gap-3 rounded-xl border border-warning/40 bg-warning/10 p-3.5 sm:flex-row sm:items-center sm:justify-between animate-in fade-in slide-in-from-top-1">
+        <div role="alert" className="flex flex-col gap-3 rounded-xl border border-warning/40 bg-warning-surface p-3.5 sm:flex-row sm:items-center sm:justify-between animate-in fade-in slide-in-from-top-1">
           <div className="flex items-start gap-2.5">
             <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
             <p className="text-sm text-foreground"><span className="font-medium">{project.last_editor_name || 'Outra pessoa'} guardou a versão {project.version}.</span> <span className="text-muted-foreground">As tuas alterações continuam aqui, nada se perdeu.</span></p>

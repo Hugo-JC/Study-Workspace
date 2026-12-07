@@ -4,117 +4,121 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  /* Warm Paper Reading Palette (Light Mode) */
-  --background: #FBFBFA;
+  --background: #F6F8FA;
   --surface: #FFFFFF;
-  --surface-elevated: #F3F3F1;
-  --surface-hover: #EAEAE7;
-  --foreground: #2F3437;
+  --surface-elevated: #ECF0F4;
+  --surface-hover: #E3EAF1;
+  --foreground: #202B36;
 
   --card: #FFFFFF;
-  --card-foreground: #2F3437;
+  --card-foreground: #202B36;
   --popover: #FFFFFF;
-  --popover-foreground: #2F3437;
+  --popover-foreground: #202B36;
 
-  --primary: #2F3437;
-  --primary-hover: #1E2225;
+  --primary: #315D87;
+  --primary-hover: #244B71;
   --primary-foreground: #FFFFFF;
 
-  --secondary: #F3F3F1;
-  --secondary-foreground: #2F3437;
+  --secondary: #ECF0F4;
+  --secondary-foreground: #202B36;
 
-  --muted: #F3F3F1;
-  --muted-foreground: #71706B;
+  --muted: #ECF0F4;
+  --muted-foreground: #566675;
 
-  --accent: rgba(15, 118, 110, 0.1);
-  --accent-foreground: #0F766E;
+  --accent: rgba(49, 93, 135, 0.10);
+  --accent-foreground: #315D87;
 
-  --accent-teal: #0F766E;
-  --accent-blue: #2383E2;
-  --success: #16A34A;
-  --warning: #C27803;
-  --danger: #DC2626;
-  --destructive: #DC2626;
+  --accent-teal: #315D87;
+  --accent-blue: #315D87;
+  --success: #28754E;
+  --warning: #866B27;
+  --danger: #B34747;
+  --destructive: #B34747;
+  --info-surface: #EAF2F8;
+  --success-surface: #EAF6EE;
+  --warning-surface: #F7F3E5;
 
-  --border: rgba(55, 53, 47, 0.09);
-  --input: rgba(55, 53, 47, 0.14);
-  --ring: rgba(15, 118, 110, 0.35);
+  --border: #DDE4EB;
+  --input: #BECBD7;
+  --ring: rgba(49, 93, 135, 0.46);
 
-  --chart-1: #0F766E;
-  --chart-2: #2383E2;
-  --chart-3: #71706B;
-  --chart-4: #A8A7A2;
-  --chart-5: #E2E2DE;
+  --chart-1: #315D87;
+  --chart-2: #2B6CB0;
+  --chart-3: #2F855A;
+  --chart-4: #686C73;
+  --chart-5: #E4E2DC;
 
   --radius: 0.75rem;
 
-  --sidebar: #F4F4F2;
-  --sidebar-foreground: #2F3437;
-  --sidebar-primary: #2F3437;
+  --sidebar: #ECF0F4;
+  --sidebar-foreground: #202B36;
+  --sidebar-primary: #315D87;
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #E9E9E6;
-  --sidebar-accent-foreground: #2F3437;
-  --sidebar-border: rgba(55, 53, 47, 0.08);
-  --sidebar-ring: rgba(15, 118, 110, 0.32);
+  --sidebar-accent: #DDE6EF;
+  --sidebar-accent-foreground: #202B36;
+  --sidebar-border: #DDE4EB;
+  --sidebar-ring: rgba(49, 93, 135, 0.46);
 
-  --shadow-card: 0 1px 2px rgba(15, 15, 15, 0.03), 0 0 0 1px rgba(55, 53, 47, 0.07);
-  --shadow-float: 0 12px 32px -8px rgba(15, 15, 15, 0.14), 0 0 0 1px rgba(55, 53, 47, 0.09);
+  --shadow-card: 0 2px 8px rgba(35, 37, 41, 0.035), 0 0 0 1px rgba(35, 37, 41, 0.07);
+  --shadow-float: 0 12px 32px -8px rgba(35, 37, 41, 0.16), 0 0 0 1px rgba(35, 37, 41, 0.09);
 }
 
 .dark {
-  /* Warm Obsidian / Charcoal Reading Palette (Notion-inspired Dark Mode) */
-  --background: #191919;
-  --surface: #202020;
-  --surface-elevated: #262626;
-  --surface-hover: #2F2F2F;
-  --foreground: #E8E8E5;
+  --background: #18191C;
+  --surface: #212328;
+  --surface-elevated: #292C32;
+  --surface-hover: #33363D;
+  --foreground: #E6E6E3;
 
-  --card: #202020;
-  --card-foreground: #E8E8E5;
-  --popover: #252525;
-  --popover-foreground: #E8E8E5;
+  --card: #212328;
+  --card-foreground: #E6E6E3;
+  --popover: #212328;
+  --popover-foreground: #E6E6E3;
 
-  --primary: #EAEAE7;
-  --primary-hover: #D6D6D2;
-  --primary-foreground: #191919;
+  --primary: #A7C8E8;
+  --primary-hover: #C0D9EF;
+  --primary-foreground: #18191C;
 
-  --secondary: #262626;
-  --secondary-foreground: #E8E8E5;
+  --secondary: #292C32;
+  --secondary-foreground: #E6E6E3;
 
-  --muted: #262626;
-  --muted-foreground: #9B9A97;
+  --muted: #292C32;
+  --muted-foreground: #A7ABB3;
 
-  --accent: rgba(45, 212, 191, 0.12);
-  --accent-foreground: #5EEAD4;
+  --accent: rgba(167, 200, 232, 0.12);
+  --accent-foreground: #A7C8E8;
 
-  --accent-teal: #2DD4BF;
-  --accent-blue: #3B9AE1;
-  --success: #34D399;
-  --warning: #F5B841;
-  --danger: #F87171;
-  --destructive: #F87171;
+  --accent-teal: #A7C8E8;
+  --accent-blue: #A7C8E8;
+  --success: #8FCFA8;
+  --warning: #D9CA93;
+  --danger: #E5A29E;
+  --destructive: #E5A29E;
+  --info-surface: #1D2B36;
+  --success-surface: #1B2E24;
+  --warning-surface: #302D21;
 
-  --border: rgba(255, 255, 255, 0.075);
-  --input: rgba(255, 255, 255, 0.12);
-  --ring: rgba(45, 212, 191, 0.32);
+  --border: #2E3138;
+  --input: #444750;
+  --ring: rgba(167, 200, 232, 0.5);
 
-  --chart-1: #2DD4BF;
-  --chart-2: #3B9AE1;
-  --chart-3: #9B9A97;
-  --chart-4: #5C5B58;
-  --chart-5: #31312F;
+  --chart-1: #A7C8E8;
+  --chart-2: #94BFE8;
+  --chart-3: #8FCFA8;
+  --chart-4: #8E929B;
+  --chart-5: #2E3138;
 
-  --sidebar: #202020;
-  --sidebar-foreground: #E8E8E5;
-  --sidebar-primary: #EAEAE7;
-  --sidebar-primary-foreground: #191919;
-  --sidebar-accent: #2C2C2C;
-  --sidebar-accent-foreground: #E8E8E5;
-  --sidebar-border: rgba(255, 255, 255, 0.065);
-  --sidebar-ring: rgba(45, 212, 191, 0.32);
+  --sidebar: #212328;
+  --sidebar-foreground: #E6E6E3;
+  --sidebar-primary: #A7C8E8;
+  --sidebar-primary-foreground: #18191C;
+  --sidebar-accent: #2E3138;
+  --sidebar-accent-foreground: #E6E6E3;
+  --sidebar-border: #2E3138;
+  --sidebar-ring: rgba(167, 200, 232, 0.5);
 
-  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.025) inset, 0 0 0 1px rgba(255, 255, 255, 0.07);
-  --shadow-float: 0 16px 40px -10px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.09);
+  --shadow-card: 0 1px 0 rgba(230, 230, 227, 0.025) inset, 0 0 0 1px rgba(230, 230, 227, 0.06);
+  --shadow-float: 0 16px 40px -10px rgba(10, 12, 14, 0.55), 0 0 0 1px rgba(230, 230, 227, 0.09);
 }
 
 @theme inline {
@@ -143,6 +147,9 @@
   --color-destructive: var(--destructive);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  --color-info-surface: var(--info-surface);
+  --color-success-surface: var(--success-surface);
+  --color-warning-surface: var(--warning-surface);
   --color-danger: var(--danger);
   --color-ring: var(--ring);
 
@@ -406,8 +413,8 @@ h4,
 }
 
 .tiptap-editor .ProseMirror div[data-callout="true"] {
-  background-color: rgba(45, 212, 191, 0.07);
-  border: 1px solid rgba(45, 212, 191, 0.22);
+  background-color: var(--info-surface);
+  border: 1px solid var(--border);
   border-radius: 0.75rem;
   padding: 0.95rem 1.2rem;
   margin: 1.1rem 0;

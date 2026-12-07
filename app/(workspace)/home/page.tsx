@@ -8,6 +8,7 @@ import {
   FileText,
   GraduationCap,
   Layers,
+  Library,
   Plus,
   Send,
   Sparkles,
@@ -185,43 +186,49 @@ export default function HomePage() {
                 <Link
                   key={nb.id}
                   href={`/notebooks/${nb.id}`}
-                  className="surface-card group flex flex-col justify-between overflow-hidden rounded-2xl transition-colors duration-150 hover:bg-surface-elevated/70"
+                  className="surface-card group flex min-w-0 flex-col overflow-hidden rounded-2xl transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-float)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <div>
-                    <div
-                      className="h-10 w-full border-b border-border/50"
-                      style={{
-                        background:
-                          coverGrad ||
-                          `linear-gradient(135deg, ${nb.color}22 0%, transparent 100%)`,
-                      }}
-                    />
-                    <div className="px-5 pb-4 pt-0">
-                      <div className="-mt-4 flex items-end justify-between gap-2">
-                        <NotebookIconBadge
-                          icon={nb.icon}
-                          color={nb.color}
-                          size="md"
-                        />
-                        <span className="text-xs tabular-nums text-muted-foreground">
-                          {pageCount} {pageCount === 1 ? 'página' : 'páginas'}
-                        </span>
-                      </div>
+                  <div
+                    className="h-20 w-full shrink-0"
+                    style={{
+                      background:
+                        coverGrad ||
+                        `linear-gradient(135deg, ${nb.color}33 0%, ${nb.color}0d 100%)`,
+                    }}
+                  />
+                  <div className="flex flex-1 flex-col px-5 pb-5">
+                    <div className="-mt-6 self-start rounded-2xl bg-surface p-1.5">
+                      <NotebookIconBadge
+                        icon={nb.icon}
+                        color={nb.color}
+                        size="lg"
+                      />
+                    </div>
 
-                      <h3 className="mt-3 truncate font-heading text-base font-semibold tracking-tight text-foreground group-hover:text-accent-teal transition-colors">
+                    <div className="mt-3 flex flex-1 flex-col gap-1.5">
+                      <h3 className="truncate font-heading text-base font-semibold tracking-tight text-foreground transition-colors group-hover:text-accent-teal">
                         {nb.title}
                       </h3>
-                      <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
-                        {nb.description || `${sourceCount} fonte(s) associada(s)`}
+                      <p className="line-clamp-2 min-h-10 text-sm leading-5 text-muted-foreground">
+                        {nb.description || 'Sem descrição'}
                       </p>
                     </div>
-                  </div>
 
-                  <div className="flex items-center justify-between border-t border-border/50 px-5 py-3 text-[11px] text-muted-foreground">
-                    <span>{sourceCount} fonte(s)</span>
-                    <span className="tabular-nums">
-                      <FormattedDate date={nb.updated_at} pattern="d MMM" />
-                    </span>
+                    <div className="mt-5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-xs text-muted-foreground">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
+                        <span className="inline-flex items-center gap-1.5">
+                          <FileText className="size-3.5" aria-hidden="true" />
+                          {pageCount} {pageCount === 1 ? 'página' : 'páginas'}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <Library className="size-3.5" aria-hidden="true" />
+                          {sourceCount} {sourceCount === 1 ? 'fonte' : 'fontes'}
+                        </span>
+                      </div>
+                      <span className="tabular-nums">
+                        <FormattedDate date={nb.updated_at} pattern="d MMM" />
+                      </span>
+                    </div>
                   </div>
                 </Link>
               );

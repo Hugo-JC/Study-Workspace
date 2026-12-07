@@ -1074,7 +1074,7 @@ export function AssistantPanel({
           {serverHealth && !serverHealth.geminiConfigured && (
             <div
               role="status"
-              className="flex items-start gap-2.5 rounded-xl bg-warning/10 px-4 py-3 text-xs text-warning"
+              className="flex items-start gap-2.5 rounded-xl bg-warning-surface px-4 py-3 text-xs text-warning"
             >
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <div className="space-y-1">

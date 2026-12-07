@@ -44,7 +44,7 @@ export function validateSourceUpload(params: {
   const safeName = sanitizeFilename(params.fileName);
   const ext = getFileExtension(safeName);
 
-  if (params.sizeBytes <= 0) {
+  if (!Number.isSafeInteger(params.sizeBytes) || params.sizeBytes <= 0) {
     return { ok: false, error: 'O ficheiro está vazio.' };
   }
 
@@ -72,6 +72,18 @@ export function validateSourceUpload(params: {
         unsupported: true,
         error: `Tipo MIME "${params.mimeType}" não suportado.`,
       };
+    }
+  }
+
+  const mimeType = params.mimeType.toLowerCase();
+  if (mimeType && mimeType !== 'application/octet-stream') {
+    const matchesExtension = ext === 'pdf'
+      ? mimeType === 'application/pdf'
+      : ext === 'txt'
+        ? mimeType === 'text/plain'
+        : ['text/plain', 'text/markdown', 'text/x-markdown'].includes(mimeType);
+    if (!matchesExtension) {
+      return { ok: false, unsupported: true, error: 'O tipo do ficheiro não corresponde à sua extensão.' };
     }
   }
 
@@ -146,7 +158,7 @@ export async function parseDocumentBuffer(params: {
 }): Promise<ParsedDocument> {
   const ext = getFileExtension(params.fileName);
 
-  if (pdfParser.supports(params.mimeType, params.fileName)) {
+  if (ext === 'pdf' && pdfParser.supports(params.mimeType, params.fileName)) {
     const parsed = await pdfParser.extract(params.buffer);
     if (!parsed.text || parsed.text.length < 10) {
       throw new Error(
@@ -156,7 +168,7 @@ export async function parseDocumentBuffer(params: {
     return parsed;
   }
 
-  if (textParser.supports(params.mimeType, params.fileName)) {
+  if ((ext === 'txt' || ext === 'md') && textParser.supports(params.mimeType, params.fileName)) {
     const type: 'txt' | 'md' = ext === 'md' ? 'md' : 'txt';
     const parsed = await textParser.extract(params.buffer, type);
     if (!parsed.text) {
