@@ -44,7 +44,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {showDrawer && (
             <aside
               aria-label="Painel contextual de IA"
-              className="hidden w-[400px] shrink-0 border-l border-border/70 bg-surface/60 lg:block"
+              className="hidden w-[400px] shrink-0 border-l border-border/50 bg-surface/75 backdrop-blur-md lg:block"
             >
               <AssistantPanel
                 compact
@@ -60,7 +60,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onClick={() => setAiDrawerOpen(true)}
               aria-label="Abrir assistente Lumi"
               title="Perguntar ao Lumi"
-              className="surface-float fixed bottom-5 right-16 z-20 hidden md:flex h-11 w-11 items-center justify-center rounded-full border border-border transition-transform duration-150 hover:scale-105"
+              className="surface-float fixed bottom-5 right-16 z-20 hidden h-11 w-11 items-center justify-center rounded-full transition-transform duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-105 active:scale-95 md:flex"
             >
               <MascotLogo size={32} mood="idle" />
             </button>

@@ -78,7 +78,7 @@ export function HistoryPanel({ project, canEdit, onRestore }: { project: SharedP
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1.5">
                       <span className="truncate text-[13px] font-medium text-foreground">{version.message || (index === versions.length - 1 ? 'Versão inicial' : 'Alterações guardadas')}</span>
-                      {version.version === project.version && <span className="shrink-0 rounded-full bg-accent px-1.5 py-px text-[10px] font-medium text-accent-foreground">Atual</span>}
+                      {version.version === project.version && <span className="shrink-0 rounded-md bg-accent px-1.5 py-0.5 text-[10px] font-medium text-accent-foreground">Atual</span>}
                     </span>
                     <span className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
                       <span className="truncate">{version.author_name}</span>·<span className="shrink-0" title={fullDate(version.created_at)}>{timeAgo(version.created_at)}</span>
@@ -102,9 +102,9 @@ export function HistoryPanel({ project, canEdit, onRestore }: { project: SharedP
             <p className="text-[11px] text-muted-foreground">{active.author_name} · {fullDate(active.created_at)}</p>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
-            <div className="flex h-8 items-center rounded-lg border border-border p-0.5 text-xs" role="group" aria-label="Mostrar">
+            <div className="flex h-8 items-center rounded-lg bg-surface-elevated/75 p-0.5 text-xs" role="group" aria-label="Mostrar">
               {(['diff', 'content'] as const).map((m) => (
-                <button key={m} type="button" onClick={() => setMode(m)} aria-pressed={mode === m} className={cn('h-full rounded-md px-2.5 font-medium transition-colors', mode === m ? 'bg-surface-hover text-foreground' : 'text-muted-foreground hover:text-foreground')}>{m === 'diff' ? 'Diferenças' : 'Conteúdo'}</button>
+                <button key={m} type="button" onClick={() => setMode(m)} aria-pressed={mode === m} className={cn('h-full rounded-md px-2.5 font-medium transition-[background-color,color] duration-150', mode === m ? 'bg-surface text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground')}>{m === 'diff' ? 'Diferenças' : 'Conteúdo'}</button>
               ))}
             </div>
             {mode === 'diff' && (

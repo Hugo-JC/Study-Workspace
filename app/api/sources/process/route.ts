@@ -1,23 +1,53 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { buildKnowledgeChunks } from '@/lib/documents/chunking';
 import { parseDocumentBuffer, validateSourceUpload } from '@/lib/documents/parsers';
 import { embedTextsServer } from '@/lib/ai/gemini';
+import { verifySameOrigin } from '@/lib/security/request';
+import { MAX_SOURCE_FILE_BYTES } from '@/lib/validation/schemas';
 
 export const runtime = 'nodejs';
 
+const formMetaSchema = z.object({
+  sourceId: z.string().trim().min(1).max(160),
+  workspaceId: z.string().trim().min(1).max(160),
+  notebookId: z.string().trim().min(1).max(160).optional(),
+});
+
 export async function POST(req: NextRequest) {
   try {
+    const originErr = verifySameOrigin(req);
+    if (originErr) return originErr;
+
     const formData = await req.formData();
     const file = formData.get('file');
-    const sourceId = String(formData.get('sourceId') || crypto.randomUUID());
-    const workspaceId = String(formData.get('workspaceId') || 'local-workspace');
-    const notebookIdRaw = formData.get('notebookId');
-    const notebookId = notebookIdRaw ? String(notebookIdRaw) : undefined;
+    const rawMeta = {
+      sourceId: String(formData.get('sourceId') || crypto.randomUUID()),
+      workspaceId: String(formData.get('workspaceId') || 'local-workspace'),
+      notebookId: formData.get('notebookId') ? String(formData.get('notebookId')) : undefined,
+    };
+
+    const metaParsed = formMetaSchema.safeParse(rawMeta);
+    if (!metaParsed.success) {
+      return NextResponse.json(
+        { error: 'Metadados da fonte inválidos.' },
+        { status: 400 }
+      );
+    }
+
+    const { sourceId, workspaceId, notebookId } = metaParsed.data;
 
     if (!(file instanceof File)) {
       return NextResponse.json(
         { error: 'Nenhum ficheiro válido foi enviado.' },
         { status: 400 }
+      );
+    }
+
+    if (file.size > MAX_SOURCE_FILE_BYTES) {
+      return NextResponse.json(
+        { error: 'O ficheiro excede o tamanho máximo permitido.' },
+        { status: 413 }
       );
     }
 
@@ -80,11 +110,10 @@ export async function POST(req: NextRequest) {
       chunks,
       embeddingsGenerated,
     });
-  } catch (error) {
-    const message =
-      error instanceof Error
-        ? error.message
-        : 'Erro ao processar o documento.';
-    return NextResponse.json({ error: message }, { status: 422 });
+  } catch {
+    return NextResponse.json(
+      { error: 'Não foi possível processar o documento enviado.' },
+      { status: 422 }
+    );
   }
 }

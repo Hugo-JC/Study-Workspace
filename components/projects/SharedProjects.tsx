@@ -67,7 +67,7 @@ export function SharedProjects() {
       ) : (
         <>
           {data && data.invitations.length > 0 && (
-            <div className="flex flex-col gap-3 rounded-2xl border border-accent-teal/30 bg-accent/60 p-4 sm:flex-row sm:items-center sm:justify-between animate-in fade-in slide-in-from-top-1">
+            <div className="flex flex-col gap-3 rounded-2xl bg-accent/65 p-4 sm:flex-row sm:items-center sm:justify-between animate-in fade-in slide-in-from-top-1">
               <div className="flex items-center gap-3">
                 <span className="flex size-9 items-center justify-center rounded-xl bg-surface text-accent-teal"><Mail className="size-4" /></span>
                 <p className="text-sm text-foreground"><span className="font-semibold">{data.invitations.length} {data.invitations.length === 1 ? 'convite pendente' : 'convites pendentes'}</span><span className="text-muted-foreground"> à espera da tua resposta.</span></p>
@@ -77,7 +77,7 @@ export function SharedProjects() {
           )}
 
           {unseen.length > 0 && (
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface-elevated/50 px-4 py-2.5 text-sm animate-in fade-in slide-in-from-top-1">
+            <div className="flex items-center justify-between gap-3 rounded-xl bg-surface-elevated/65 px-4 py-2.5 text-sm animate-in fade-in slide-in-from-top-1">
               <span className="flex items-center gap-2 text-muted-foreground"><Sparkles className="size-4 text-accent-teal" /><span><span className="font-medium text-foreground">{unseen.length}</span> {unseen.length === 1 ? 'espaço tem alterações novas' : 'espaços têm alterações novas'}</span></span>
               <Button variant="ghost" size="xs" onClick={() => unseen.forEach((p) => markSeen(p.id, p.version))}>Marcar como vistas</Button>
             </div>
@@ -108,9 +108,9 @@ export function SharedProjects() {
                 <option value="created">Criados recentemente</option>
                 <option value="name">Nome (A-Z)</option>
               </OptionSelect>
-              <div className="flex h-9 items-center rounded-xl border border-border p-0.5" role="group" aria-label="Vista">
+              <div className="flex h-9 items-center rounded-xl bg-surface-elevated/75 p-0.5" role="group" aria-label="Vista">
                 {(['grid', 'list'] as const).map((mode) => (
-                  <button key={mode} type="button" onClick={() => changeView(mode)} aria-pressed={view === mode} aria-label={mode === 'grid' ? 'Grelha' : 'Lista'} className={cn('flex h-full w-8 items-center justify-center rounded-lg transition-colors', view === mode ? 'bg-surface-hover text-foreground' : 'text-muted-foreground hover:text-foreground')}>
+                  <button key={mode} type="button" onClick={() => changeView(mode)} aria-pressed={view === mode} aria-label={mode === 'grid' ? 'Grelha' : 'Lista'} className={cn('flex h-full w-8 items-center justify-center rounded-lg transition-[background-color,color,transform] duration-150 active:scale-95', view === mode ? 'bg-surface text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground')}>
                     {mode === 'grid' ? <LayoutGrid className="size-3.5" /> : <List className="size-3.5" />}
                   </button>
                 ))}
@@ -121,7 +121,7 @@ export function SharedProjects() {
           {!data ? (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 6 }, (_, i) => <SharedProjectCardSkeleton key={i} />)}</div>
           ) : projects.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border px-6 py-16 text-center">
+            <div className="surface-card flex flex-col items-center gap-3 rounded-2xl px-6 py-16 text-center">
               <span className="text-4xl">🤝</span>
               <h2 className="font-heading text-lg font-semibold text-foreground">Ainda não tens espaços partilhados</h2>
               <p className="max-w-sm text-sm text-muted-foreground">Cria um projeto do zero, ou partilha um caderno, página ou deck de flashcards a partir do menu de cada um.</p>

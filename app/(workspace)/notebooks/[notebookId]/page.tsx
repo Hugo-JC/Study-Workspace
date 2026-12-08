@@ -13,6 +13,7 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react';
+import { AnimatedBackLink } from '@/components/shared/AnimatedBackLink';
 import { FormattedDate } from '@/components/shared/FormattedDate';
 import { NotebookIconBadge } from '@/components/shared/MascotLogo';
 import { LearningStatusLabel } from '@/components/shared/StatusHelpers';
@@ -165,13 +166,17 @@ export default function NotebookDetailPage({
     <div className="pb-12">
       {/* Notion-style Notebook Cover Header */}
       <div
-        className="-mx-4 -mt-5 mb-5 h-24 border-b border-border/50 sm:-mx-8 sm:-mt-7 sm:mb-6 sm:h-36 lg:-mx-12"
+        className="relative -mx-4 -mt-5 mb-5 h-24 overflow-hidden sm:-mx-8 sm:-mt-7 sm:mb-6 sm:h-36 lg:-mx-12"
         style={{
           background:
             coverGradient ||
             `linear-gradient(135deg, ${notebook.color}22 0%, transparent 100%)`,
         }}
-      />
+      >
+        <div className="mx-auto max-w-5xl px-4 pt-3 sm:px-8 sm:pt-4 lg:px-12">
+          <AnimatedBackLink href="/notebooks" label="Cadernos" variant="floating" />
+        </div>
+      </div>
 
       <div className="mx-auto max-w-5xl space-y-6 sm:space-y-7">
         {/* Header */}
@@ -286,7 +291,7 @@ export default function NotebookDetailPage({
             </Button>
 
             {customizeOpen && (
-              <div className="surface-float fixed inset-x-3 top-16 z-30 rounded-2xl border border-border p-4 space-y-3 text-xs sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-72 sm:p-3.5">
+              <div className="surface-float fixed inset-x-3 top-16 z-30 rounded-2xl p-4 space-y-3 text-xs sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-72 sm:p-3.5">
                 <div className="flex items-center justify-between sm:hidden">
                   <span className="font-semibold text-foreground">
                     Personalizar caderno
@@ -308,10 +313,10 @@ export default function NotebookDetailPage({
                         type="button"
                         onClick={() => updateNotebook(notebook.id, { color: sw.value })}
                         aria-label={sw.label}
-                        className={`h-6 w-6 rounded-full border ${
+                        className={`h-6 w-6 rounded-full transition-transform duration-150 ${
                           notebook.color === sw.value
-                            ? 'scale-110 border-foreground'
-                            : 'border-border'
+                            ? 'scale-110 ring-2 ring-foreground ring-offset-2 ring-offset-surface'
+                            : 'hover:scale-105'
                         }`}
                         style={{ backgroundColor: sw.value }}
                       />
@@ -327,10 +332,10 @@ export default function NotebookDetailPage({
                         key={ic}
                         type="button"
                         onClick={() => updateNotebook(notebook.id, { icon: ic })}
-                        className={`flex h-8 items-center justify-center rounded-lg border ${
+                        className={`flex h-8 items-center justify-center rounded-lg transition-all duration-150 ${
                           notebook.icon === ic
-                            ? 'border-accent-teal bg-accent/40'
-                            : 'border-border hover:bg-surface-hover'
+                            ? 'bg-accent ring-2 ring-accent-teal'
+                            : 'bg-surface-elevated/60 hover:bg-surface-hover'
                         }`}
                       >
                         <NotebookIconBadge
@@ -345,10 +350,10 @@ export default function NotebookDetailPage({
                         key={emoji}
                         type="button"
                         onClick={() => updateNotebook(notebook.id, { icon: emoji })}
-                        className={`flex h-8 items-center justify-center rounded-lg border text-sm ${
+                        className={`flex h-8 items-center justify-center rounded-lg text-sm transition-all duration-150 ${
                           notebook.icon === emoji
-                            ? 'border-accent-teal bg-accent/40'
-                            : 'border-border hover:bg-surface-hover'
+                            ? 'bg-accent ring-2 ring-accent-teal'
+                            : 'bg-surface-elevated/60 hover:bg-surface-hover'
                         }`}
                       >
                         {emoji}
@@ -378,10 +383,10 @@ export default function NotebookDetailPage({
                         onClick={() =>
                           updateNotebook(notebook.id, { cover: preset.id })
                         }
-                        className={`h-7 rounded-lg border ${
+                        className={`h-7 rounded-lg transition-all duration-150 ${
                           notebook.cover === preset.id
-                            ? 'border-accent-teal ring-1 ring-accent-teal/40'
-                            : 'border-border'
+                            ? 'ring-2 ring-accent-teal'
+                            : 'hover:opacity-90'
                         }`}
                         style={{ background: preset.gradient }}
                         title={preset.label}
@@ -415,7 +420,7 @@ export default function NotebookDetailPage({
                   value={selectedFolderId}
                   onChange={(e) => setSelectedFolderId(e.target.value)}
                   aria-label="Pasta de destino"
-                  className="h-10 sm:h-8 flex-1 sm:flex-initial rounded-lg bg-surface-elevated px-2.5 text-xs text-foreground focus:outline-none"
+                  className="h-10 sm:h-8 flex-1 sm:flex-initial text-xs"
                 >
                   <option value="">Sem pasta</option>
                   {folders.map((f) => (
@@ -575,7 +580,7 @@ export default function NotebookDetailPage({
             )}
 
             {unlinkedSources.length > 0 && (
-              <div className="border-t border-border/70 pt-4 space-y-2">
+              <div className="border-t border-border/50 pt-4 space-y-2">
                 <p className="text-xs font-medium text-muted-foreground">
                   Associar fonte da Biblioteca
                 </p>
@@ -588,7 +593,7 @@ export default function NotebookDetailPage({
                     }
                   }}
                   aria-label="Associar fonte ao caderno"
-                  className="h-9 w-full rounded-xl border border-input bg-surface-elevated/60 px-3 text-xs text-foreground focus:outline-none"
+                  className="h-9 w-full text-xs"
                 >
                   <option value="" disabled>
                     Selecionar fonte...

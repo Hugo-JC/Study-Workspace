@@ -75,7 +75,7 @@ export function StudyTimerBar() {
               value={selectedNotebookId}
               onChange={(e) => setSelectedNotebookId(e.target.value)}
               aria-label="Caderno da sessão de estudo"
-              className="h-11 w-full rounded-xl border border-input bg-surface-elevated/60 px-3 text-xs text-foreground focus:outline-none sm:h-9 sm:w-auto"
+              className="h-11 w-full text-xs sm:h-9 sm:w-auto"
             >
               <option value="">Estudo geral</option>
               {data.notebooks.map((nb) => (

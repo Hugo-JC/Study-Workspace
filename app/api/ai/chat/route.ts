@@ -23,6 +23,7 @@ import {
   retrieveRelevantChunks,
 } from '@/lib/ai/retrieval';
 import { aiChatRequestSchema } from '@/lib/validation/schemas';
+import { readJsonWithLimit, verifySameOrigin } from '@/lib/security/request';
 import type { KnowledgeChunk } from '@/types/workspace';
 
 export const runtime = 'nodejs';
@@ -142,8 +143,13 @@ function buildFallbackSummaryFromActions(actions: PlannedAgentAction[]): string 
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const parsed = aiChatRequestSchema.safeParse(body);
+    const originErr = verifySameOrigin(req);
+    if (originErr) return originErr;
+
+    const jsonResult = await readJsonWithLimit(req, 1_500_000);
+    if (!jsonResult.ok) return jsonResult.response;
+
+    const parsed = aiChatRequestSchema.safeParse(jsonResult.data);
     if (!parsed.success) {
       return NextResponse.json(
         { error: parsed.error.issues[0]?.message || 'Pedido inválido.' },

@@ -24,12 +24,12 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label="Navegação rápida móvel"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 bg-surface/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(0,0,0,0.06)] backdrop-blur-md dark:shadow-[0_-4px_24px_rgba(0,0,0,0.35)] md:hidden"
     >
       <div className="grid h-[58px] grid-cols-5 items-center px-1">
         <Link
           href="/home"
-          className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 transition-colors ${
+          className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 transition-[color,background-color,transform] duration-150 active:scale-95 ${
             isHome
               ? 'text-accent-teal font-semibold'
               : 'text-muted-foreground active:bg-surface-hover'
@@ -41,7 +41,7 @@ export function MobileBottomNav() {
 
         <Link
           href="/notebooks"
-          className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 transition-colors ${
+          className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 transition-[color,background-color,transform] duration-150 active:scale-95 ${
             isNotebooks
               ? 'text-accent-teal font-semibold'
               : 'text-muted-foreground active:bg-surface-hover'
@@ -58,7 +58,7 @@ export function MobileBottomNav() {
             type="button"
             onClick={() => setQuickCreateOpen(true)}
             aria-label="Criar caderno, página ou deck"
-            className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm transition-transform active:scale-95"
+            className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm transition-transform duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-95"
           >
             <Plus className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -66,7 +66,7 @@ export function MobileBottomNav() {
 
         <Link
           href="/study"
-          className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 transition-colors ${
+          className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 transition-[color,background-color,transform] duration-150 active:scale-95 ${
             isStudy
               ? 'text-accent-teal font-semibold'
               : 'text-muted-foreground active:bg-surface-hover'
@@ -79,7 +79,7 @@ export function MobileBottomNav() {
         {pathname === '/assistant' ? (
           <Link
             href="/assistant"
-            className="flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-accent-teal font-semibold"
+            className="flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-accent-teal font-semibold transition-transform duration-150 active:scale-95"
           >
             <Sparkles className="h-[19px] w-[19px]" aria-hidden="true" />
             <span className="text-[10px] leading-none tracking-tight">Lumi</span>
@@ -90,7 +90,7 @@ export function MobileBottomNav() {
             onClick={toggleAiDrawer}
             aria-pressed={aiDrawerOpen}
             aria-label="Abrir assistente Lumi"
-            className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 transition-colors ${
+            className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 transition-[color,background-color,transform] duration-150 active:scale-95 ${
               isAssistant
                 ? 'text-accent-teal font-semibold'
                 : 'text-muted-foreground active:bg-surface-hover'

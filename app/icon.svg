@@ -1,27 +1,27 @@
 <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
   <style>
     :root {
-      --bg: #191919;
-      --surface: #202020;
-      --elevated: #262626;
-      --fg: #E8E8E5;
-      --fg-soft: rgba(232, 232, 229, 0.85);
-      --muted: rgba(155, 154, 151, 0.6);
-      --border: rgba(255, 255, 255, 0.14);
+      --bg: #131616;
+      --surface: #1A1E1E;
+      --elevated: #222727;
+      --fg: #EDF1F0;
+      --fg-soft: rgba(237, 241, 240, 0.86);
+      --muted: rgba(154, 166, 163, 0.65);
+      --border: rgba(237, 241, 240, 0.14);
       --teal: #2DD4BF;
-      --teal-soft: rgba(45, 212, 191, 0.9);
+      --teal-soft: rgba(45, 212, 191, 0.92);
     }
     @media (prefers-color-scheme: light) {
       :root {
-        --bg: #FBFBFA;
+        --bg: #F6F9F8;
         --surface: #FFFFFF;
-        --elevated: #F3F3F1;
-        --fg: #2F3437;
-        --fg-soft: rgba(47, 52, 55, 0.85);
-        --muted: rgba(113, 112, 107, 0.6);
-        --border: rgba(55, 53, 47, 0.16);
-        --teal: #0F766E;
-        --teal-soft: rgba(15, 118, 110, 0.92);
+        --elevated: #EBF1EF;
+        --fg: #141B1A;
+        --fg-soft: rgba(20, 27, 26, 0.85);
+        --muted: rgba(79, 94, 92, 0.65);
+        --border: rgba(20, 27, 26, 0.14);
+        --teal: #0D9488;
+        --teal-soft: rgba(13, 148, 136, 0.92);
       }
     }
     .backdrop { fill: var(--elevated); stroke: var(--border); }

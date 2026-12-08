@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   Menu,
   Moon,
@@ -13,6 +14,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Notifications } from '@/components/projects/Notifications';
 import { useSharedProjects } from '@/hooks/use-shared-projects';
+import { EASE_OUT_EXPO } from '@/lib/motion';
 import { useUIStore } from '@/stores/ui-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 
@@ -78,14 +80,15 @@ export function Topbar() {
   })();
 
   const toggleQuickTheme = () => {
-    const isDark = currentTheme === 'system'
-      ? document.documentElement.classList.contains('dark')
-      : currentTheme === 'dark';
+    const isDark =
+      currentTheme === 'system'
+        ? document.documentElement.classList.contains('dark')
+        : currentTheme === 'dark';
     setTheme(isDark ? 'light' : 'dark');
   };
 
   return (
-    <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border/80 bg-background px-2.5 sm:px-6 md:h-14 md:bg-background/85 md:backdrop-blur-md lg:px-8">
+    <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border/50 bg-background px-2.5 sm:px-6 md:h-14 md:bg-background/85 md:backdrop-blur-md lg:px-8">
       {/* Left: Mobile trigger + Breadcrumbs */}
       <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-3">
         <Button
@@ -99,7 +102,7 @@ export function Topbar() {
           <Menu className="h-5 w-5" />
         </Button>
 
-        <nav aria-label="Localização atual" className="flex min-w-0 items-center gap-1.5 sm:gap-2 text-sm">
+        <nav aria-label="Localização atual" className="flex min-w-0 items-center gap-1.5 text-sm sm:gap-2">
           {breadcrumb.map((item, idx) => {
             const isLast = idx === breadcrumb.length - 1;
             return (
@@ -110,13 +113,13 @@ export function Topbar() {
                 }`}
               >
                 {idx > 0 && (
-                  <span className="hidden text-muted-foreground/50 sm:inline" aria-hidden="true">
+                  <span className="hidden text-muted-foreground/45 sm:inline" aria-hidden="true">
                     /
                   </span>
                 )}
                 <Link
                   href={item.href}
-                  className={`truncate whitespace-nowrap transition-colors ${
+                  className={`truncate whitespace-nowrap transition-colors duration-150 ${
                     isLast
                       ? 'font-heading font-semibold text-foreground'
                       : 'text-muted-foreground hover:text-foreground'
@@ -139,11 +142,11 @@ export function Topbar() {
           size="icon"
           onClick={() => setCommandPaletteOpen(true)}
           aria-label="Pesquisa global (Ctrl+K)"
-          className="h-10 w-10 text-muted-foreground hover:text-foreground sm:h-9 sm:w-auto sm:gap-2 sm:border sm:border-border sm:bg-surface-elevated sm:px-3.5"
+          className="h-10 w-10 text-muted-foreground hover:text-foreground sm:h-9 sm:w-auto sm:gap-2 sm:bg-surface-elevated/75 sm:px-3.5 sm:hover:bg-surface-hover"
         >
           <Search className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
           <span className="hidden sm:inline sm:text-[0.8125rem]">Pesquisar</span>
-          <kbd className="hidden rounded-md bg-surface px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground lg:inline">
+          <kbd className="hidden rounded-md bg-surface/80 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground lg:inline">
             ⌘K
           </kbd>
         </Button>
@@ -160,7 +163,7 @@ export function Topbar() {
 
         <Button
           type="button"
-          variant={aiDrawerOpen ? 'teal' : 'outline'}
+          variant={aiDrawerOpen ? 'teal' : 'secondary'}
           size="sm"
           onClick={toggleAiDrawer}
           aria-pressed={aiDrawerOpen}
@@ -181,13 +184,24 @@ export function Topbar() {
               ? 'Mudar para tema escuro'
               : 'Mudar para tema claro'
           }
-          className="h-10 w-10 sm:h-9 sm:w-9"
+          className="relative h-10 w-10 overflow-hidden sm:h-9 sm:w-9"
         >
-          {currentTheme === 'light' ? (
-            <Moon className="h-4 w-4" />
-          ) : (
-            <Sun className="h-4 w-4" />
-          )}
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.span
+              key={currentTheme === 'light' ? 'moon' : 'sun'}
+              initial={{ opacity: 0, rotate: -35, scale: 0.7 }}
+              animate={{ opacity: 1, rotate: 0, scale: 1 }}
+              exit={{ opacity: 0, rotate: 35, scale: 0.7 }}
+              transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
+              className="inline-flex items-center justify-center"
+            >
+              {currentTheme === 'light' ? (
+                <Moon className="h-4 w-4" />
+              ) : (
+                <Sun className="h-4 w-4" />
+              )}
+            </motion.span>
+          </AnimatePresence>
         </Button>
       </div>
     </header>

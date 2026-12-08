@@ -7,7 +7,9 @@ import {
   AlertTriangle, ArrowLeft, BookPlus, CheckSquare, Columns2, Copy, Download, Eye, FileText, History, Link2, Loader2, LogOut,
   MessageSquare, MessageSquarePlus, MoreHorizontal, PenLine, Save, Trash2, Users,
 } from 'lucide-react';
+import { motion, MotionConfig } from 'motion/react';
 import { toast } from 'sonner';
+import { AnimatedBackLink } from '@/components/shared/AnimatedBackLink';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -31,6 +33,7 @@ import { KIND_LABEL, ROLE_LABEL, sharedAction, sharedProjectsKey, type SharedDat
 import { importSharedItem } from '@/lib/projects/import';
 import { addTask, headings, parseTasks, toggleTask, wordCount } from '@/lib/projects/markdown';
 import { fullDate, timeAgo } from '@/lib/projects/time';
+import { SPRING_SNAPPY } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 
 type Tab = 'document' | 'tasks' | 'comments' | 'history' | 'members';
@@ -83,7 +86,6 @@ function Workspace({ project, userId, refresh, refreshing }: { project: SharedPr
   const [recovered] = useState(() => readDraft(project.id, canEdit));
   const [draft, setDraft] = useState(recovered?.content ?? project.content);
   const [base, setBase] = useState(recovered ? { version: recovered.version, content: recovered.baseContent } : { version: project.version, content: project.content });
-  const [seenRemote, setSeenRemote] = useState(project.version);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [saveOpen, setSaveOpen] = useState(false);
@@ -96,13 +98,12 @@ function Workspace({ project, userId, refresh, refreshing }: { project: SharedPr
   const remoteAhead = project.version > base.version;
 
   // A newer remote version with nothing local to protect: adopt it right away.
-  if (project.version !== seenRemote) {
-    setSeenRemote(project.version);
+  useEffect(() => {
     if (project.version > base.version && !dirty) {
       setDraft(project.content);
       setBase({ version: project.version, content: project.content });
     }
-  }
+  }, [project.version, project.content, base.version, dirty]);
 
   useEffect(() => {
     if (recovered) toast.info('Rascunho recuperado', { id: 'draft-recovered', description: 'As alterações que não guardaste foram restauradas.' });
@@ -216,12 +217,11 @@ function Workspace({ project, userId, refresh, refreshing }: { project: SharedPr
   ];
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 pb-16">
       {/* Breadcrumb + actions */}
       <div className="flex items-center justify-between gap-2">
-        <Link href="/projects" className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground">
-          <ArrowLeft className="size-3.5" /> <span className="hidden sm:inline">Projetos</span>
-        </Link>
+        <AnimatedBackLink href="/projects" label="Projetos" />
         <div className="flex shrink-0 items-center gap-1.5">
           <SaveState dirty={dirty} saving={saving} stats={draftStats} updatedAt={project.updated_at} />
           <RefreshButton compact onRefresh={refresh} loading={refreshing} lastUpdated={syncedAt} label="Procurar alterações" />
@@ -317,7 +317,7 @@ function Workspace({ project, userId, refresh, refreshing }: { project: SharedPr
       )}
 
       {/* Tabs */}
-      <div className="-mx-1 flex items-center gap-1 overflow-x-auto border-b border-border px-1 [scrollbar-width:none]" role="tablist" aria-label="Secções do projeto">
+      <div className="-mx-1 flex items-center gap-1 overflow-x-auto border-b border-border/50 px-1 [scrollbar-width:none]" role="tablist" aria-label="Secções do projeto">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -325,12 +325,18 @@ function Workspace({ project, userId, refresh, refreshing }: { project: SharedPr
             type="button"
             aria-selected={tab === t.id}
             onClick={() => setTab(t.id)}
-            className={cn('relative flex h-10 shrink-0 items-center gap-1.5 rounded-t-md px-3 text-sm font-medium transition-colors', tab === t.id ? 'text-foreground' : 'text-muted-foreground hover:text-foreground')}
+            className={cn('relative flex h-10 shrink-0 items-center gap-1.5 rounded-t-md px-3 text-sm font-medium transition-colors duration-150', tab === t.id ? 'text-foreground' : 'text-muted-foreground hover:text-foreground')}
           >
             <t.icon className="size-4" />
             {t.label}
-            {t.count !== undefined && <span className="rounded-full bg-surface-elevated px-1.5 text-[11px] tabular-nums text-muted-foreground">{t.count}</span>}
-            {tab === t.id && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-foreground" />}
+            {t.count !== undefined && <span className="rounded-md bg-surface-elevated px-1.5 py-0.5 text-[11px] tabular-nums text-muted-foreground">{t.count}</span>}
+            {tab === t.id && (
+              <motion.span
+                layoutId="project-tab-indicator"
+                transition={SPRING_SNAPPY}
+                className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-accent-teal"
+              />
+            )}
           </button>
         ))}
         {tab === 'document' && canEdit && (
@@ -338,10 +344,10 @@ function Workspace({ project, userId, refresh, refreshing }: { project: SharedPr
             {selection && (
               <Button size="xs" variant="ghost" onClick={() => { setQuote(selection); setTab('comments'); }} className="animate-in fade-in"><MessageSquarePlus /> Comentar seleção</Button>
             )}
-            <div className="flex h-8 items-center rounded-lg border border-border p-0.5" role="group" aria-label="Modo de visualização">
+            <div className="flex h-8 items-center rounded-lg bg-surface-elevated/75 p-0.5" role="group" aria-label="Modo de visualização">
               {([['edit', PenLine, 'Escrever'], ['split', Columns2, 'Dividir'], ['preview', Eye, 'Ler']] as const).map(([mode, Icon, label]) => (
                 <Tooltip key={mode}>
-                  <TooltipTrigger render={<button type="button" onClick={() => changeView(mode)} aria-pressed={viewMode === mode} aria-label={label} className={cn('flex h-full w-8 items-center justify-center rounded-md transition-colors', viewMode === mode ? 'bg-surface-hover text-foreground' : 'text-muted-foreground hover:text-foreground')} />}>
+                  <TooltipTrigger render={<button type="button" onClick={() => changeView(mode)} aria-pressed={viewMode === mode} aria-label={label} className={cn('flex h-full w-8 items-center justify-center rounded-md transition-[background-color,color,transform] duration-150 active:scale-95', viewMode === mode ? 'bg-surface text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground')} />}>
                     <Icon className="size-3.5" />
                   </TooltipTrigger>
                   <TooltipContent>{label}</TooltipContent>
@@ -428,6 +434,7 @@ function Workspace({ project, userId, refresh, refreshing }: { project: SharedPr
         </AlertDialogContent>
       </AlertDialog>
     </div>
+    </MotionConfig>
   );
 }
 

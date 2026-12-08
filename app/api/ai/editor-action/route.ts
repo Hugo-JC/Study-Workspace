@@ -9,6 +9,7 @@ import {
   isGeminiConfigured,
 } from '@/lib/ai/gemini';
 import { editorAiActionSchema } from '@/lib/validation/schemas';
+import { readJsonWithLimit, verifySameOrigin } from '@/lib/security/request';
 
 export const runtime = 'nodejs';
 
@@ -23,8 +24,13 @@ const ACTION_PROMPTS: Record<string, string> = {
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const parsed = editorAiActionSchema.safeParse(body);
+    const originErr = verifySameOrigin(req);
+    if (originErr) return originErr;
+
+    const jsonResult = await readJsonWithLimit(req, 128_000);
+    if (!jsonResult.ok) return jsonResult.response;
+
+    const parsed = editorAiActionSchema.safeParse(jsonResult.data);
     if (!parsed.success) {
       return NextResponse.json(
         { error: parsed.error.issues[0]?.message || 'Pedido inválido.' },

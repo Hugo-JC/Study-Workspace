@@ -3,12 +3,12 @@
 import { use, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
-  ArrowLeft,
   CheckCircle2,
   Eye,
   Plus,
   Trash2,
 } from 'lucide-react';
+import { AnimatedBackLink } from '@/components/shared/AnimatedBackLink';
 import { FormattedDate, useIsClient } from '@/components/shared/FormattedDate';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -93,13 +93,7 @@ export default function FlashcardDeckPage({
   return (
     <div className="mx-auto max-w-4xl space-y-6 pb-8 sm:space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href="/study"
-          className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Voltar à Sala de Estudo</span>
-        </Link>
+        <AnimatedBackLink href="/study" label="Voltar à Sala de Estudo" />
         <span className="text-xs tabular-nums text-muted-foreground">
           {dueCards.length} pendente(s) · {sessionReviewedCount} revisto(s) nesta sessão
         </span>

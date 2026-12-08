@@ -55,11 +55,15 @@ export const NotebookCard = memo(function NotebookCard(props: Props) {
   const cover = getCoverGradient(notebook.cover) || `linear-gradient(135deg, ${notebook.color || '#2DD4BF'}40 0%, ${notebook.color || '#2DD4BF'}10 100%)`;
 
   return (
-    <article className="surface-card group relative flex flex-col overflow-hidden rounded-2xl transition-shadow duration-150 hover:shadow-[var(--shadow-float)] focus-within:ring-2 focus-within:ring-ring/60">
+    <article className="surface-card card-interactive group relative flex flex-col overflow-hidden rounded-2xl hover:shadow-[var(--shadow-float)] focus-within:ring-2 focus-within:ring-ring/60">
       <Link href={`/notebooks/${notebook.id}`} className="absolute inset-0 z-0 rounded-2xl outline-none" aria-label={`Abrir ${notebook.title}`} />
 
-      <div className="pointer-events-none relative h-24 w-full overflow-hidden" style={{ background: cover }}>
-        <div className="pointer-events-auto absolute right-2 top-2 z-10 flex items-center gap-0.5 rounded-lg bg-surface/95 p-0.5 shadow-sm">
+      <div className="pointer-events-none relative h-24 w-full overflow-hidden">
+        <div
+          className="h-full w-full transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]"
+          style={{ background: cover }}
+        />
+        <div className="pointer-events-auto absolute right-2 top-2 z-10 flex items-center gap-0.5 rounded-lg bg-surface/90 p-0.5 shadow-sm backdrop-blur-sm">
           <Tooltip>
             <TooltipTrigger render={<Button type="button" variant="ghost" size="icon-xs" aria-label={`Partilhar ${notebook.title}`} onClick={() => onShare(notebook)} />}>
               <Share2 />
@@ -72,7 +76,7 @@ export const NotebookCard = memo(function NotebookCard(props: Props) {
 
       <div className="pointer-events-none relative flex flex-1 flex-col px-4 pb-3">
         <div className="-mt-6 mb-2 flex items-end justify-between">
-          <span className="rounded-2xl bg-surface p-1 shadow-sm">
+          <span className="rounded-2xl bg-surface p-1 shadow-sm transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-0.5">
             <NotebookIconBadge icon={notebook.icon} color={notebook.color} size="lg" />
           </span>
           <button
@@ -80,9 +84,9 @@ export const NotebookCard = memo(function NotebookCard(props: Props) {
             onClick={() => onToggleFavorite(notebook)}
             aria-label={notebook.is_favorite ? `Remover ${notebook.title} dos favoritos` : `Adicionar ${notebook.title} aos favoritos`}
             aria-pressed={notebook.is_favorite}
-            className={cn('pointer-events-auto relative z-10 flex size-8 items-center justify-center rounded-lg transition-colors duration-150 hover:bg-surface-hover', notebook.is_favorite ? 'text-warning' : 'text-muted-foreground')}
+            className={cn('pointer-events-auto relative z-10 flex size-8 items-center justify-center rounded-lg transition-[background-color,color,transform] duration-150 hover:bg-surface-hover active:scale-90', notebook.is_favorite ? 'text-warning' : 'text-muted-foreground')}
           >
-            <Star className={cn('size-4 transition-transform', notebook.is_favorite && 'fill-warning')} />
+            <Star className={cn('size-4 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]', notebook.is_favorite && 'scale-110 fill-warning')} />
           </button>
         </div>
         <h2 className="truncate font-heading text-[15px] font-semibold text-foreground">{notebook.title}</h2>

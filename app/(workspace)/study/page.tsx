@@ -344,7 +344,7 @@ export default function StudyRoomPage() {
                 value={genOriginKey || originOptions[0]?.key || ''}
                 onChange={(e) => setGenOriginKey(e.target.value)}
                 aria-label="Material de origem para geração"
-                className="h-11 w-full rounded-xl border border-input bg-surface-elevated/60 px-3 text-xs text-foreground focus:outline-none sm:h-9 sm:w-auto sm:max-w-[240px]"
+                className="h-11 w-full text-xs sm:h-9 sm:w-auto sm:max-w-[240px]"
               >
                 {originOptions.map((o) => (
                   <option key={o.key} value={o.key}>
@@ -518,7 +518,7 @@ export default function StudyRoomPage() {
               value={deckNotebookId}
               onChange={(e) => setDeckNotebookId(e.target.value)}
               aria-label="Caderno associado ao deck"
-              className="h-10 w-full rounded-xl bg-surface-elevated px-3 text-xs text-foreground focus:outline-none sm:h-9 sm:w-auto"
+              className="h-10 w-full text-xs sm:h-9 sm:w-auto"
             >
               <option value="">Sem caderno</option>
               {data.notebooks.map((nb) => (
@@ -548,7 +548,7 @@ export default function StudyRoomPage() {
                 <Link
                   key={deck.id}
                   href={`/study/flashcards/${deck.id}`}
-                  className="surface-card rounded-2xl p-5 sm:p-6 transition-colors hover:bg-surface-elevated/80"
+                  className="surface-card card-interactive rounded-2xl p-5 sm:p-6 hover:shadow-[var(--shadow-float)]"
                 >
                   <div className="flex items-center justify-between">
                     <Layers className="h-4 w-4 text-accent-teal" />
@@ -587,7 +587,7 @@ export default function StudyRoomPage() {
               return (
                 <div
                   key={quiz.id}
-                  className="surface-card flex flex-col justify-between rounded-2xl p-5 sm:p-6"
+                  className="surface-card card-interactive flex flex-col justify-between rounded-2xl p-5 sm:p-6 hover:shadow-[var(--shadow-float)]"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <Link

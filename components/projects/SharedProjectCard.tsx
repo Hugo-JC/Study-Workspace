@@ -46,18 +46,18 @@ export function SharedProjectCard({ project, unseen, view = 'grid' }: { project:
     <Link
       href={`/projects/${project.id}`}
       className={cn(
-        'surface-card group relative flex min-h-[188px] flex-col overflow-hidden rounded-2xl outline-none transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-float)] focus-visible:ring-3 focus-visible:ring-ring',
+        'surface-card card-interactive group relative flex min-h-[188px] flex-col overflow-hidden rounded-2xl outline-none hover:shadow-[var(--shadow-float)] focus-visible:ring-3 focus-visible:ring-ring',
       )}
     >
       <div className="flex items-start justify-between gap-3 p-4 pb-0">
-        <span className="flex size-11 items-center justify-center rounded-xl bg-surface-elevated text-2xl transition-transform duration-200 group-hover:scale-105">{project.icon}</span>
+        <span className="flex size-11 items-center justify-center rounded-xl bg-surface-elevated text-2xl transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105">{project.icon}</span>
         <div className="flex items-center gap-1.5">
           {unseen && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-[11px] font-medium text-accent-foreground">
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-accent px-2 py-0.5 text-[11px] font-medium text-accent-foreground">
               <span className="size-1.5 rounded-full bg-accent-teal" /> Atualizado
             </span>
           )}
-          {project.role === 'viewer' && <span className="inline-flex items-center gap-1 rounded-full bg-surface-elevated px-2 py-0.5 text-[11px] text-muted-foreground"><Eye className="size-3" /> Leitura</span>}
+          {project.role === 'viewer' && <span className="inline-flex items-center gap-1 rounded-md bg-surface-elevated px-2 py-0.5 text-[11px] text-muted-foreground"><Eye className="size-3" /> Leitura</span>}
         </div>
       </div>
       <div className="flex flex-1 flex-col gap-1 px-4 pt-3">
@@ -73,7 +73,7 @@ export function SharedProjectCard({ project, unseen, view = 'grid' }: { project:
           <span className="text-[11px] tabular-nums text-muted-foreground">{done}/{tasks.length}</span>
         </div>
       )}
-      <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/70 px-4 py-2.5 text-[11px] text-muted-foreground">
+      <div className="mt-3 flex items-center justify-between gap-2 bg-surface-elevated/35 px-4 py-2.5 text-[11px] text-muted-foreground">
         <span className="flex min-w-0 items-center gap-1.5">
           <UserAvatar name={editor} seed={project.last_editor_id || project.owner_id} size="xs" className="ring-0" />
           <span className="truncate">{editor} · {timeAgo(project.updated_at)}</span>

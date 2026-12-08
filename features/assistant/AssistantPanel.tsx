@@ -356,7 +356,7 @@ export function AssistantPanel({
       let accActions: AgentActionRecord[] = [];
       let basis: 'general' | 'sources' =
         effectiveMode === 'general' ? 'general' : 'sources';
-      let modelUsed = serverHealth?.aiModel || 'gemini-4-hydrogen';
+      let modelUsed = serverHealth?.aiModel || 'gemini-3.1-flash-lite';
 
       const processEventBlock = (ev: string) => {
         const dataLines = ev
@@ -678,7 +678,7 @@ export function AssistantPanel({
                         });
                       }
                     }}
-                    className="h-9 w-full rounded-xl border border-input bg-surface px-3 text-sm text-foreground focus:outline-none"
+                    className="h-9 w-full rounded-xl bg-surface px-3 text-sm text-foreground focus:outline-none"
                   >
                     {data.notebooks.map((n) => (
                       <option key={n.id} value={n.id}>
@@ -705,7 +705,7 @@ export function AssistantPanel({
                         });
                       }
                     }}
-                    className="h-9 w-full rounded-xl border border-input bg-surface px-3 text-sm text-foreground focus:outline-none"
+                    className="h-9 w-full rounded-xl bg-surface px-3 text-sm text-foreground focus:outline-none"
                   >
                     {data.pages.map((p) => (
                       <option key={p.id} value={p.id}>

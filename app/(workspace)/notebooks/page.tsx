@@ -195,7 +195,7 @@ export default function NotebooksPage() {
             <option value="pages">Mais páginas</option>
             <option value="created">Criados recentemente</option>
           </OptionSelect>
-          <div role="group" aria-label="Modo de visualização" className="flex h-9 shrink-0 items-center rounded-xl border border-border bg-surface p-0.5">
+          <div role="group" aria-label="Modo de visualização" className="flex h-9 shrink-0 items-center rounded-xl bg-surface-elevated/75 p-0.5">
             {(['grid', 'list'] as const).map((mode) => (
               <button
                 key={mode}
@@ -203,7 +203,7 @@ export default function NotebooksPage() {
                 onClick={() => changeViewMode(mode)}
                 aria-label={mode === 'grid' ? 'Vista em grelha' : 'Vista em lista'}
                 aria-pressed={viewMode === mode}
-                className={cn('flex h-full w-8 items-center justify-center rounded-lg transition-colors', viewMode === mode ? 'bg-surface-hover text-foreground' : 'text-muted-foreground hover:text-foreground')}
+                className={cn('flex h-full w-8 items-center justify-center rounded-lg transition-[background-color,color,transform] duration-150 active:scale-95', viewMode === mode ? 'bg-surface text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground')}
               >
                 {mode === 'grid' ? <LayoutGrid className="size-3.5" /> : <ListIcon className="size-3.5" />}
               </button>
@@ -213,7 +213,7 @@ export default function NotebooksPage() {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border px-6 py-16 text-center">
+        <div className="surface-card flex flex-col items-center gap-3 rounded-2xl px-6 py-16 text-center">
           <span className="flex size-12 items-center justify-center rounded-2xl bg-surface-elevated text-muted-foreground" aria-hidden="true">
             {search ? <Search className="size-5" /> : showArchived ? <Archive className="size-5" /> : <BookOpen className="size-5" />}
           </span>
@@ -231,7 +231,7 @@ export default function NotebooksPage() {
           {filtered.map((nb) => <NotebookCard key={nb.id} notebook={nb} {...stats(nb.id)} {...cardActions} />)}
         </div>
       ) : (
-        <div className="surface-card divide-y divide-border/70 overflow-hidden rounded-2xl">
+        <div className="surface-card divide-y divide-border/50 overflow-hidden rounded-2xl">
           {filtered.map((nb) => <NotebookRow key={nb.id} notebook={nb} {...stats(nb.id)} {...cardActions} />)}
         </div>
       )}
@@ -267,7 +267,7 @@ export default function NotebooksPage() {
 
           <form onSubmit={handleSave} className="space-y-4">
             {/* Live Preview Strip */}
-            <div className="overflow-hidden rounded-xl border border-border">
+            <div className="surface-card overflow-hidden rounded-xl">
               <div
                 className="h-14 w-full"
                 style={{
@@ -338,10 +338,10 @@ export default function NotebooksPage() {
                     aria-label={sw.label}
                     aria-pressed={color === sw.value}
                     onClick={() => setColor(sw.value)}
-                    className={`h-7 w-7 rounded-full border transition-transform ${
+                    className={`h-7 w-7 rounded-full transition-transform duration-150 ${
                       color === sw.value
-                        ? 'scale-110 border-foreground ring-2 ring-foreground/25'
-                        : 'border-border hover:scale-105'
+                        ? 'scale-110 ring-2 ring-foreground ring-offset-2 ring-offset-surface'
+                        : 'hover:scale-105'
                     }`}
                     style={{ backgroundColor: sw.value }}
                   />
@@ -362,10 +362,10 @@ export default function NotebooksPage() {
                     onClick={() => setIcon(iconName)}
                     aria-label={`Ícone ${iconName}`}
                     aria-pressed={icon === iconName}
-                    className={`flex h-10 sm:h-9 items-center justify-center rounded-lg border transition-colors ${
+                    className={`flex h-10 sm:h-9 items-center justify-center rounded-lg transition-all duration-150 ${
                       icon === iconName
-                        ? 'border-accent-teal bg-accent/40'
-                        : 'border-border hover:bg-surface-hover'
+                        ? 'bg-accent ring-2 ring-accent-teal'
+                        : 'bg-surface-elevated/60 hover:bg-surface-hover'
                     }`}
                   >
                     <NotebookIconBadge icon={iconName} color={color} size="xs" />
@@ -378,10 +378,10 @@ export default function NotebooksPage() {
                     onClick={() => setIcon(emoji)}
                     aria-label={`Ícone ${emoji}`}
                     aria-pressed={icon === emoji}
-                    className={`flex h-10 sm:h-9 items-center justify-center rounded-lg border text-base transition-colors ${
+                    className={`flex h-10 sm:h-9 items-center justify-center rounded-lg text-base transition-all duration-150 ${
                       icon === emoji
-                        ? 'border-accent-teal bg-accent/40'
-                        : 'border-border hover:bg-surface-hover'
+                        ? 'bg-accent ring-2 ring-accent-teal'
+                        : 'bg-surface-elevated/60 hover:bg-surface-hover'
                     }`}
                   >
                     {emoji}
@@ -413,10 +413,10 @@ export default function NotebooksPage() {
                     type="button"
                     onClick={() => setCover(preset.id)}
                     aria-pressed={cover === preset.id}
-                    className={`overflow-hidden rounded-xl border text-left transition-all ${
+                    className={`overflow-hidden rounded-xl bg-surface-elevated/60 text-left transition-all duration-150 ${
                       cover === preset.id
-                        ? 'border-accent-teal ring-1 ring-accent-teal/40'
-                        : 'border-border hover:border-foreground/30'
+                        ? 'ring-2 ring-accent-teal'
+                        : 'hover:bg-surface-hover'
                     }`}
                   >
                     <div

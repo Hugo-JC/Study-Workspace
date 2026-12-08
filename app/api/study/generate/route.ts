@@ -9,13 +9,19 @@ import {
   isGeminiConfigured,
 } from '@/lib/ai/gemini';
 import { studyGenerateRequestSchema } from '@/lib/validation/schemas';
+import { readJsonWithLimit, verifySameOrigin } from '@/lib/security/request';
 
 export const runtime = 'nodejs';
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const parsed = studyGenerateRequestSchema.safeParse(body);
+    const originErr = verifySameOrigin(req);
+    if (originErr) return originErr;
+
+    const jsonResult = await readJsonWithLimit(req, 256_000);
+    if (!jsonResult.ok) return jsonResult.response;
+
+    const parsed = studyGenerateRequestSchema.safeParse(jsonResult.data);
     if (!parsed.success) {
       return NextResponse.json(
         { error: parsed.error.issues[0]?.message || 'Pedido inválido.' },

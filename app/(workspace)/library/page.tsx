@@ -184,7 +184,7 @@ export default function LibraryPage() {
               value={targetNotebookId}
               onChange={(e) => setTargetNotebookId(e.target.value)}
               aria-label="Associar ao caderno ao importar"
-              className="h-11 sm:h-10 rounded-xl border border-input bg-surface-elevated/60 px-3 text-xs text-foreground focus:outline-none"
+              className="h-11 sm:h-10 text-xs"
             >
               <option value="">Sem caderno associado</option>
               {data.notebooks.map((nb) => (
@@ -217,7 +217,7 @@ export default function LibraryPage() {
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value as 'all' | SourceType)}
           aria-label="Filtrar por tipo"
-          className="h-10 sm:h-9 rounded-xl border border-input bg-surface px-3 text-xs text-foreground focus:outline-none"
+          className="h-10 sm:h-9 text-xs"
         >
           <option value="all">Todos os formatos</option>
           <option value="pdf">PDF</option>
@@ -231,7 +231,7 @@ export default function LibraryPage() {
             setStatusFilter(e.target.value as 'all' | SourceProcessingStatus)
           }
           aria-label="Filtrar por estado"
-          className="h-10 sm:h-9 rounded-xl border border-input bg-surface px-3 text-xs text-foreground focus:outline-none"
+          className="h-10 sm:h-9 text-xs"
         >
           <option value="all">Todos os estados</option>
           <option value="ready">Pronto</option>
@@ -243,7 +243,7 @@ export default function LibraryPage() {
           value={notebookFilter}
           onChange={(e) => setNotebookFilter(e.target.value)}
           aria-label="Filtrar por caderno"
-          className="col-span-2 h-10 sm:col-span-1 sm:h-9 rounded-xl border border-input bg-surface px-3 text-xs text-foreground focus:outline-none"
+          className="col-span-2 h-10 sm:col-span-1 sm:h-9 text-xs"
         >
           <option value="all">Todos os cadernos</option>
           {data.notebooks.map((nb) => (

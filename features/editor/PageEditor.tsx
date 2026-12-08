@@ -252,6 +252,11 @@ export function PageEditor({
         HighlightMark,
         LinkExtension.configure({
           openOnClick: false,
+          protocols: ['http', 'https', 'mailto'],
+          isAllowedUri: (url, ctx) => {
+            if (!ctx.defaultValidate(url)) return false;
+            return /^(https?:|mailto:|\/(?!\/)|#)/i.test(url.trim());
+          },
           HTMLAttributes: { rel: 'noopener noreferrer nofollow' },
         }),
         ImageExtension,
@@ -2149,7 +2154,7 @@ export function PageEditor({
               onChange={(e) => setLinkUrl(e.target.value)}
               placeholder="https://exemplo.com"
               aria-label="URL da ligação"
-              className="h-11 w-full rounded-xl border border-input bg-surface-elevated px-3.5 text-sm text-foreground focus:outline-none focus:border-accent-teal"
+              className="h-11 w-full rounded-xl bg-surface-elevated px-3.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent-teal/40"
             />
             <div className="flex gap-2">
               <Button

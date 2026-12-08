@@ -186,18 +186,20 @@ export default function HomePage() {
                 <Link
                   key={nb.id}
                   href={`/notebooks/${nb.id}`}
-                  className="surface-card group flex min-w-0 flex-col overflow-hidden rounded-2xl transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-float)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="surface-card card-interactive group flex min-w-0 flex-col overflow-hidden rounded-2xl hover:shadow-[var(--shadow-float)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <div
-                    className="h-20 w-full shrink-0"
-                    style={{
-                      background:
-                        coverGrad ||
-                        `linear-gradient(135deg, ${nb.color}33 0%, ${nb.color}0d 100%)`,
-                    }}
-                  />
+                  <div className="h-20 w-full shrink-0 overflow-hidden">
+                    <div
+                      className="h-full w-full transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]"
+                      style={{
+                        background:
+                          coverGrad ||
+                          `linear-gradient(135deg, ${nb.color}33 0%, ${nb.color}0d 100%)`,
+                      }}
+                    />
+                  </div>
                   <div className="flex flex-1 flex-col px-5 pb-5">
-                    <div className="-mt-6 self-start rounded-2xl bg-surface p-1.5">
+                    <div className="-mt-6 self-start rounded-2xl bg-surface p-1.5 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-0.5">
                       <NotebookIconBadge
                         icon={nb.icon}
                         color={nb.color}
@@ -276,15 +278,15 @@ export default function HomePage() {
               <div className="mt-6 flex flex-wrap items-center gap-3">
                 <Link
                   href={`/pages/${continuePage.id}`}
-                  className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground shadow-sm transition-all hover:bg-primary-hover"
+                  className="group inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground shadow-sm transition-[background-color,transform] duration-150 ease-out hover:bg-primary-hover active:scale-[0.98]"
                 >
                   <span>Retomar página</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  <ArrowRight className="h-4 w-4 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-0.5" aria-hidden="true" />
                 </Link>
                 {continueNotebook && (
                   <Link
                     href={`/notebooks/${continueNotebook.id}`}
-                    className="inline-flex h-10 items-center rounded-xl bg-surface-elevated px-4 text-sm font-medium text-foreground transition-colors hover:bg-surface-hover"
+                    className="inline-flex h-10 items-center rounded-xl bg-surface-elevated px-4 text-sm font-medium text-foreground transition-[background-color,transform] duration-150 hover:bg-surface-hover active:scale-[0.98]"
                   >
                     Abrir caderno
                   </Link>
@@ -340,7 +342,7 @@ export default function HomePage() {
                   ? `/study/flashcards/${data.decks[0].id}`
                   : '/study'
               }
-              className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-surface-elevated px-4 text-sm font-medium text-foreground transition-colors hover:bg-surface-hover"
+              className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-surface-elevated px-4 text-sm font-medium text-foreground transition-[background-color,transform] duration-150 hover:bg-surface-hover active:scale-[0.98]"
             >
               <GraduationCap className="h-4 w-4 text-accent-teal" aria-hidden="true" />
               <span>
@@ -451,7 +453,7 @@ export default function HomePage() {
                 value={aiMode}
                 onChange={(e) => setAiMode(e.target.value as ContextMode)}
                 aria-label="Contexto da pergunta"
-                className="h-10 sm:h-9 rounded-xl border border-input bg-surface-elevated/60 px-3 text-xs text-foreground focus:outline-none"
+                className="h-10 sm:h-9 text-xs"
               >
                 <option value="notebook">Último caderno</option>
                 <option value="page">Última página</option>

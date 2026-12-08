@@ -163,7 +163,7 @@ export default function SettingsPage() {
               onChange={(e) =>
                 updateSettings({ theme: e.target.value as ThemePreference })
               }
-              className="h-11 w-full rounded-xl border border-input bg-surface-elevated/60 px-3.5 text-sm text-foreground focus:outline-none sm:h-10"
+              className="h-11 w-full text-sm sm:h-10"
             >
               <option value="dark">Escuro (Predefinido)</option>
               <option value="light">Claro</option>
@@ -184,7 +184,7 @@ export default function SettingsPage() {
               onChange={(e) =>
                 updateSettings({ locale: e.target.value as 'pt' | 'en' })
               }
-              className="h-11 w-full rounded-xl border border-input bg-surface-elevated/60 px-3.5 text-sm text-foreground focus:outline-none sm:h-10"
+              className="h-11 w-full text-sm sm:h-10"
             >
               <option value="pt">Português</option>
               <option value="en">English (estrutura preparada)</option>
@@ -215,7 +215,7 @@ export default function SettingsPage() {
                   defaultContextMode: e.target.value as ContextMode,
                 })
               }
-              className="h-11 w-full rounded-xl border border-input bg-surface-elevated/60 px-3.5 text-sm text-foreground focus:outline-none sm:h-10"
+              className="h-11 w-full text-sm sm:h-10"
             >
               <option value="general">Geral</option>
               <option value="page">Esta página</option>

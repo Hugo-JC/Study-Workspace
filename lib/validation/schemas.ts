@@ -16,19 +16,19 @@ export const contextModeSchema = z.enum([
 ]);
 
 export const chunkPayloadSchema = z.object({
-  id: z.string(),
+  id: z.string().min(1).max(160),
   origin_type: z.enum(['page', 'source']),
-  origin_id: z.string(),
-  title: z.string(),
-  chunk_index: z.number().int().nonnegative(),
-  content: z.string(),
-  embedding: z.array(z.number()).nullable().optional(),
+  origin_id: z.string().min(1).max(160),
+  title: z.string().max(240),
+  chunk_index: z.number().int().nonnegative().max(5000),
+  content: z.string().max(16000),
+  embedding: z.array(z.number().finite()).max(3072).nullable().optional(),
   metadata: z
     .object({
-      pageNumber: z.number().optional(),
-      section: z.string().optional(),
-      notebookId: z.string().optional(),
-      originTitle: z.string().optional(),
+      pageNumber: z.number().int().nonnegative().max(10000).optional(),
+      section: z.string().max(200).optional(),
+      notebookId: z.string().max(160).optional(),
+      originTitle: z.string().max(240).optional(),
     })
     .optional(),
 });
@@ -40,7 +40,7 @@ export const aiChatRequestSchema = z.object({
     .array(
       z.object({
         role: z.enum(['user', 'assistant']),
-        content: z.string(),
+        content: z.string().max(12000),
       })
     )
     .max(20)
@@ -73,7 +73,7 @@ export const studyGenerateRequestSchema = z.object({
 export const notebookCreateSchema = z.object({
   title: z.string().trim().min(1, 'O título do caderno é obrigatório.').max(100),
   description: z.string().trim().max(300).default(''),
-  color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).default('#3B82F6'),
+  color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).default('#2DD4BF'),
 });
 
 export const pageCreateSchema = z.object({

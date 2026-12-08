@@ -3,6 +3,7 @@
 import { use, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { AnimatedBackLink } from '@/components/shared/AnimatedBackLink';
 import { FormattedDate } from '@/components/shared/FormattedDate';
 import {
   Check,
@@ -255,14 +256,14 @@ export default function PageDetailRoute({
                 setIconPickerOpen(false);
                 setStylePopoverOpen(false);
               }}
-              className="min-h-[34px] rounded-lg border border-border bg-popover/95 px-2.5 py-1 text-xs font-medium text-foreground hover:bg-surface-hover"
+              className="surface-float min-h-[34px] rounded-lg px-2.5 py-1 text-xs font-medium text-foreground transition-[background-color,transform] duration-150 hover:bg-surface-hover active:scale-95"
             >
               Alterar capa
             </button>
             <button
               type="button"
               onClick={() => updatePageMeta(page.id, { cover: null })}
-              className="min-h-[34px] rounded-lg border border-border bg-popover/95 px-2.5 py-1 text-xs font-medium text-muted-foreground hover:text-danger"
+              className="surface-float min-h-[34px] rounded-lg px-2.5 py-1 text-xs font-medium text-muted-foreground transition-[color,transform] duration-150 hover:text-danger active:scale-95"
             >
               Remover
             </button>
@@ -276,14 +277,13 @@ export default function PageDetailRoute({
       >
         {/* Top Action & Save Status Row */}
         <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="min-w-0 max-w-[45%] sm:max-w-none">
+          <div className="min-w-0 max-w-[55%] sm:max-w-none">
             {notebook && (
-              <Link
+              <AnimatedBackLink
                 href={`/notebooks/${notebook.id}`}
-                className="block truncate text-xs text-muted-foreground transition-colors hover:text-foreground"
-              >
-                ← {notebook.title}
-              </Link>
+                label={notebook.title}
+                className="max-w-full [&>span]:truncate"
+              />
             )}
           </div>
 
@@ -349,7 +349,7 @@ export default function PageDetailRoute({
               </Button>
 
               {stylePopoverOpen && (
-                <div className="surface-float fixed inset-x-3 top-14 z-30 rounded-2xl border border-border p-4 space-y-3.5 text-xs sm:absolute sm:inset-x-auto sm:right-0 sm:top-10 sm:w-64 sm:p-3.5">
+                <div className="surface-float fixed inset-x-3 top-14 z-30 rounded-2xl p-4 space-y-3.5 text-xs sm:absolute sm:inset-x-auto sm:right-0 sm:top-10 sm:w-64 sm:p-3.5">
                   <div className="space-y-1.5">
                     <p className="text-[11px] font-medium text-muted-foreground">
                       Tipografia de leitura
@@ -366,10 +366,10 @@ export default function PageDetailRoute({
                           key={f.id}
                           type="button"
                           onClick={() => updatePageMeta(page.id, { font_style: f.id })}
-                          className={`min-h-[38px] rounded-lg border py-1.5 text-center transition-colors ${f.cls} ${
+                          className={`min-h-[38px] rounded-lg py-1.5 text-center transition-all duration-150 ${f.cls} ${
                             fontStyle === f.id
-                              ? 'border-accent-teal/60 bg-accent text-accent-foreground font-semibold'
-                              : 'border-border text-foreground hover:bg-surface-hover'
+                              ? 'bg-accent text-accent-foreground font-semibold ring-1 ring-accent-teal/50'
+                              : 'bg-surface-elevated/60 text-foreground hover:bg-surface-hover'
                           }`}
                         >
                           {f.label}
@@ -393,10 +393,10 @@ export default function PageDetailRoute({
                           key={w.id}
                           type="button"
                           onClick={() => updatePageMeta(page.id, { reading_width: w.id })}
-                          className={`min-h-[38px] rounded-lg border py-1.5 text-center transition-colors ${
+                          className={`min-h-[38px] rounded-lg py-1.5 text-center transition-all duration-150 ${
                             readingWidth === w.id
-                              ? 'border-accent-teal/60 bg-accent text-accent-foreground font-semibold'
-                              : 'border-border text-foreground hover:bg-surface-hover'
+                              ? 'bg-accent text-accent-foreground font-semibold ring-1 ring-accent-teal/50'
+                              : 'bg-surface-elevated/60 text-foreground hover:bg-surface-hover'
                           }`}
                         >
                           {w.label}
@@ -451,7 +451,7 @@ export default function PageDetailRoute({
                   setCoverPickerOpen(false);
                 }}
                 aria-label="Alterar ícone da página"
-                className="-mt-1 flex h-12 w-12 items-center justify-center rounded-2xl border border-border bg-surface text-2xl transition-colors hover:bg-surface-hover"
+                className="surface-card -mt-1 flex h-12 w-12 items-center justify-center rounded-2xl text-2xl transition-[background-color,transform] duration-150 hover:bg-surface-hover active:scale-95"
               >
                 {page.icon}
               </button>
@@ -488,7 +488,7 @@ export default function PageDetailRoute({
 
             {/* Icon Picker Popover */}
             {iconPickerOpen && (
-              <div className="surface-float fixed inset-x-3 top-20 z-30 rounded-2xl border border-border p-3.5 space-y-2.5 sm:absolute sm:inset-x-auto sm:left-0 sm:top-12 sm:w-64 sm:p-3">
+              <div className="surface-float fixed inset-x-3 top-20 z-30 rounded-2xl p-3.5 space-y-2.5 sm:absolute sm:inset-x-auto sm:left-0 sm:top-12 sm:w-64 sm:p-3">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-medium text-muted-foreground">
                     Ícone da página
@@ -525,8 +525,8 @@ export default function PageDetailRoute({
                         updatePageMeta(page.id, { icon: emoji });
                         setIconPickerOpen(false);
                       }}
-                      className={`flex h-10 sm:h-9 items-center justify-center rounded-lg text-lg transition-colors hover:bg-surface-hover ${
-                        page.icon === emoji ? 'bg-surface-hover ring-1 ring-accent-teal/60' : ''
+                      className={`flex h-10 sm:h-9 items-center justify-center rounded-lg text-lg transition-all duration-150 hover:bg-surface-hover ${
+                        page.icon === emoji ? 'bg-accent ring-2 ring-accent-teal' : ''
                       }`}
                     >
                       {emoji}
@@ -538,7 +538,7 @@ export default function PageDetailRoute({
 
             {/* Cover Picker Popover */}
             {coverPickerOpen && (
-              <div className="surface-float fixed inset-x-3 top-20 z-30 rounded-2xl border border-border p-3.5 space-y-2.5 sm:absolute sm:inset-x-auto sm:left-0 sm:top-12 sm:w-72 sm:p-3">
+              <div className="surface-float fixed inset-x-3 top-20 z-30 rounded-2xl p-3.5 space-y-2.5 sm:absolute sm:inset-x-auto sm:left-0 sm:top-12 sm:w-72 sm:p-3">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-medium text-muted-foreground">
                     Capa editorial
@@ -575,10 +575,10 @@ export default function PageDetailRoute({
                         updatePageMeta(page.id, { cover: preset.id });
                         setCoverPickerOpen(false);
                       }}
-                      className={`group overflow-hidden rounded-xl border text-left transition-all ${
+                      className={`group overflow-hidden rounded-xl bg-surface-elevated/60 text-left transition-all duration-150 ${
                         page.cover === preset.id
-                          ? 'border-accent-teal ring-1 ring-accent-teal/40'
-                          : 'border-border hover:border-foreground/30'
+                          ? 'ring-2 ring-accent-teal'
+                          : 'hover:bg-surface-hover'
                       }`}
                     >
                       <div
@@ -622,7 +622,7 @@ export default function PageDetailRoute({
                     learning_status: e.target.value as LearningStatus,
                   })
                 }
-                className="h-7 rounded-lg border border-border bg-surface px-2 text-xs font-medium text-foreground focus:outline-none"
+                className="h-7 px-2 text-xs font-medium"
               >
                 <option value="not_started">Por iniciar</option>
                 <option value="learning">A aprender</option>

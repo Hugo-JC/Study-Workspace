@@ -3,7 +3,8 @@
 import { use, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, FileText, Sparkles, Trash2 } from 'lucide-react';
+import { FileText, Sparkles, Trash2 } from 'lucide-react';
+import { AnimatedBackLink } from '@/components/shared/AnimatedBackLink';
 import { FormattedDate } from '@/components/shared/FormattedDate';
 import { SourceStatusLabel } from '@/components/shared/StatusHelpers';
 import { Button } from '@/components/ui/button';
@@ -53,13 +54,7 @@ export default function SourceDetailPage({
   return (
     <div className="mx-auto max-w-4xl space-y-7 pb-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href="/library"
-          className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Voltar à Biblioteca</span>
-        </Link>
+        <AnimatedBackLink href="/library" label="Voltar à Biblioteca" />
 
         <div className="flex flex-wrap items-center gap-2">
           <Button

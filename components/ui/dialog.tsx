@@ -256,7 +256,7 @@ function DialogContent({
         tabIndex={-1}
         data-slot="dialog-content"
         className={cn(
-          "surface-float fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-5 rounded-2xl p-6 text-sm text-popover-foreground duration-150 outline-none sm:max-w-md animate-in fade-in-0 zoom-in-95",
+          "surface-float fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-5 rounded-2xl p-6 text-sm text-popover-foreground duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] outline-none sm:max-w-md animate-in fade-in-0 zoom-in-95",
           className
         )}
         {...props}

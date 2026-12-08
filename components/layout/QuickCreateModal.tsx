@@ -211,7 +211,7 @@ export function QuickCreateModal() {
           )}
 
           {tab === 'notebook' && (
-            <div className="space-y-3 rounded-xl border border-border bg-surface-elevated/40 p-3">
+            <div className="space-y-3 rounded-xl bg-surface-elevated/55 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-medium text-muted-foreground">
                   Cor & ícone
@@ -223,10 +223,10 @@ export function QuickCreateModal() {
                       type="button"
                       onClick={() => setColor(sw.value)}
                       aria-label={sw.label}
-                      className={`h-7 w-7 rounded-full border transition-transform sm:h-5 sm:w-5 ${
+                      className={`h-7 w-7 rounded-full transition-transform duration-150 sm:h-5 sm:w-5 ${
                         color === sw.value
-                          ? 'scale-110 border-foreground'
-                          : 'border-border'
+                          ? 'scale-110 ring-2 ring-foreground ring-offset-2 ring-offset-surface'
+                          : 'hover:scale-105'
                       }`}
                       style={{ backgroundColor: sw.value }}
                     />
@@ -241,10 +241,10 @@ export function QuickCreateModal() {
                     type="button"
                     onClick={() => setIcon(ic)}
                     aria-label={`Ícone ${ic}`}
-                    className={`flex h-10 items-center justify-center rounded-lg border sm:h-8 ${
+                    className={`flex h-10 items-center justify-center rounded-lg transition-all duration-150 sm:h-8 ${
                       icon === ic
-                        ? 'border-accent-teal bg-accent/40'
-                        : 'border-border hover:bg-surface-hover'
+                        ? 'bg-accent ring-2 ring-accent-teal'
+                        : 'bg-surface/60 hover:bg-surface-hover'
                     }`}
                   >
                     <NotebookIconBadge icon={ic} color={color} size="xs" />
@@ -255,10 +255,10 @@ export function QuickCreateModal() {
                     key={em}
                     type="button"
                     onClick={() => setIcon(em)}
-                    className={`flex h-10 items-center justify-center rounded-lg border text-sm sm:h-8 ${
+                    className={`flex h-10 items-center justify-center rounded-lg text-sm transition-all duration-150 sm:h-8 ${
                       icon === em
-                        ? 'border-accent-teal bg-accent/40'
-                        : 'border-border hover:bg-surface-hover'
+                        ? 'bg-accent ring-2 ring-accent-teal'
+                        : 'bg-surface/60 hover:bg-surface-hover'
                     }`}
                   >
                     {em}
@@ -272,10 +272,10 @@ export function QuickCreateModal() {
                     key={preset.id}
                     type="button"
                     onClick={() => setCover(cover === preset.id ? null : preset.id)}
-                    className={`overflow-hidden rounded-lg border text-left ${
+                    className={`overflow-hidden rounded-lg bg-surface/60 text-left transition-all duration-150 ${
                       cover === preset.id
-                        ? 'border-accent-teal ring-1 ring-accent-teal/40'
-                        : 'border-border'
+                        ? 'ring-2 ring-accent-teal'
+                        : 'hover:bg-surface-hover'
                     }`}
                   >
                     <div

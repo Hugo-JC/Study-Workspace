@@ -2,7 +2,8 @@
 
 import { use, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
+import { CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
+import { AnimatedBackLink } from '@/components/shared/AnimatedBackLink';
 import { FormattedDate } from '@/components/shared/FormattedDate';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -99,13 +100,7 @@ export default function QuizAttemptPage({
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 pb-8 sm:space-y-7">
-      <Link
-        href="/study"
-        className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>Voltar à Sala de Estudo</span>
-      </Link>
+      <AnimatedBackLink href="/study" label="Voltar à Sala de Estudo" />
 
       <div className="space-y-1">
         <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">

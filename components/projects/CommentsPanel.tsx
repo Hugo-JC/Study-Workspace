@@ -87,7 +87,7 @@ export function CommentsPanel({ project, userId, quote, onClearQuote, onChanged 
                             )}
                           </div>
                         </div>
-                        {comment.quote && <p className="mt-1.5 line-clamp-2 border-l-2 border-accent-teal/60 pl-2 text-xs italic text-muted-foreground">{comment.quote}</p>}
+                        {comment.quote && <p className="mt-1.5 line-clamp-2 rounded-md bg-surface-elevated/80 px-2.5 py-1.5 text-xs italic text-muted-foreground">{comment.quote}</p>}
                         <p className="mt-1 whitespace-pre-wrap break-words text-[13px] leading-relaxed text-foreground">{comment.body}</p>
                       </div>
                     </div>
@@ -99,8 +99,8 @@ export function CommentsPanel({ project, userId, quote, onClearQuote, onChanged 
       </div>
       <form onSubmit={send} className="border-t border-border p-3">
         {quote && (
-          <div className="mb-2 flex items-start gap-2 rounded-lg bg-surface-elevated/70 px-2.5 py-1.5 text-xs animate-in fade-in slide-in-from-bottom-1">
-            <span className="line-clamp-2 flex-1 border-l-2 border-accent-teal/60 pl-2 italic text-muted-foreground">{quote}</span>
+          <div className="mb-2 flex items-start gap-2 rounded-lg bg-surface-elevated/80 px-2.5 py-1.5 text-xs animate-in fade-in slide-in-from-bottom-1">
+            <span className="line-clamp-2 flex-1 italic text-muted-foreground">{quote}</span>
             <button type="button" onClick={onClearQuote} aria-label="Remover citação" className="text-muted-foreground hover:text-foreground"><X className="size-3.5" /></button>
           </div>
         )}

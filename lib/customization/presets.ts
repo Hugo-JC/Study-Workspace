@@ -9,15 +9,9 @@ export interface CoverPreset {
 export const COVER_PRESETS: CoverPreset[] = [
   {
     id: 'ocean-mist',
-    label: 'Bruma Atlântica',
+    label: 'Bruma Verde-Mar',
     gradient:
-      'linear-gradient(135deg, rgba(45, 212, 191, 0.28) 0%, rgba(35, 131, 226, 0.24) 55%, rgba(25, 25, 25, 0.1) 100%)',
-  },
-  {
-    id: 'warm-amber',
-    label: 'Âmbar de Estudo',
-    gradient:
-      'linear-gradient(135deg, rgba(245, 184, 65, 0.28) 0%, rgba(217, 119, 6, 0.2) 50%, rgba(120, 53, 15, 0.14) 100%)',
+      'linear-gradient(135deg, rgba(45, 212, 191, 0.28) 0%, rgba(20, 184, 166, 0.2) 55%, rgba(19, 22, 22, 0.12) 100%)',
   },
   {
     id: 'sage-library',
@@ -32,27 +26,33 @@ export const COVER_PRESETS: CoverPreset[] = [
       'linear-gradient(135deg, rgba(148, 163, 184, 0.24) 0%, rgba(71, 85, 105, 0.2) 55%, rgba(30, 41, 59, 0.16) 100%)',
   },
   {
-    id: 'plum-dusk',
-    label: 'Crepúsculo Violeta',
+    id: 'warm-amber',
+    label: 'Cedro Suave',
     gradient:
-      'linear-gradient(135deg, rgba(168, 85, 247, 0.24) 0%, rgba(99, 102, 241, 0.2) 60%, rgba(49, 46, 129, 0.14) 100%)',
+      'linear-gradient(135deg, rgba(217, 179, 108, 0.24) 0%, rgba(15, 118, 110, 0.16) 55%, rgba(20, 27, 26, 0.12) 100%)',
+  },
+  {
+    id: 'plum-dusk',
+    label: 'Índigo Noturno',
+    gradient:
+      'linear-gradient(135deg, rgba(99, 102, 241, 0.22) 0%, rgba(45, 212, 191, 0.16) 60%, rgba(30, 41, 59, 0.14) 100%)',
   },
   {
     id: 'rose-linen',
-    label: 'Linho Rosado',
+    label: 'Pedra & Musgo',
     gradient:
-      'linear-gradient(135deg, rgba(244, 114, 182, 0.22) 0%, rgba(251, 146, 60, 0.16) 60%, rgba(136, 19, 55, 0.1) 100%)',
+      'linear-gradient(135deg, rgba(94, 234, 212, 0.2) 0%, rgba(148, 163, 184, 0.18) 60%, rgba(31, 41, 55, 0.12) 100%)',
   },
 ];
 
 export const NOTEBOOK_COLOR_SWATCHES: Array<{ value: string; label: string }> = [
   { value: '#2DD4BF', label: 'Turquesa' },
-  { value: '#3B9AE1', label: 'Azul' },
-  { value: '#34D399', label: 'Verde' },
-  { value: '#F5B841', label: 'Âmbar' },
-  { value: '#A78BFA', label: 'Violeta' },
-  { value: '#F472B6', label: 'Rosa' },
-  { value: '#9B9A97', label: 'Neutro' },
+  { value: '#14B8A6', label: 'Verde-Mar' },
+  { value: '#34D399', label: 'Esmeralda' },
+  { value: '#38BDF8', label: 'Oceano' },
+  { value: '#818CF8', label: 'Índigo' },
+  { value: '#A3E635', label: 'Lima' },
+  { value: '#8A9794', label: 'Neutro' },
 ];
 
 export const NOTEBOOK_LUCIDE_ICONS = [

@@ -24,7 +24,7 @@ export default function ForgotPasswordPage() {
     if (!client) return;
     const { error: resetErr } = await client.auth.resetPasswordForEmail(email);
     if (resetErr) {
-      setError(resetErr.message);
+      setError('Não foi possível enviar o email de recuperação. Tenta novamente em instantes.');
       return;
     }
     setSent(true);
