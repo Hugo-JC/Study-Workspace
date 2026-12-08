@@ -17,7 +17,8 @@ import {
   previewFSRSIntervals,
   reviewCardWithFSRS,
 } from './fsrs/adapter';
-import { clampStudyDuration } from './progress/metrics';
+import { clampStudyDuration, computeStudyMetrics } from './progress/metrics';
+import { createEmptyWorkspace } from './data/seed';
 import type { TipTapNode } from '../types/workspace';
 
 test('TipTap JSON converts cleanly to plain text and Markdown', () => {
@@ -157,3 +158,106 @@ test('Study duration clamp caps abandoned timers safely', () => {
   assert.equal(clampStudyDuration(-10), 0);
   assert.equal(clampStudyDuration(999999), 4 * 60 * 60);
 });
+
+test('createEmptyWorkspace starts completely clean with zero demo records', () => {
+  const empty = createEmptyWorkspace();
+  assert.equal(empty.notebooks.length, 0);
+  assert.equal(empty.pages.length, 0);
+  assert.equal(empty.quickNotes.length, 0);
+  assert.equal(empty.sources.length, 0);
+  assert.equal(empty.decks.length, 0);
+  assert.equal(empty.flashcards.length, 0);
+  assert.equal(empty.quizzes.length, 0);
+  assert.equal(empty.activityEvents.length, 0);
+  assert.equal(empty.studySessions.length, 0);
+});
+
+test('computeStudyMetrics builds 84-day GitHub heatmap, real streaks, and reading/note stats', () => {
+  const now = new Date('2026-12-08T12:00:00.000Z');
+  const yesterday = new Date('2026-12-07T12:00:00.000Z');
+  const twoDaysAgo = new Date('2026-12-06T12:00:00.000Z');
+
+  const snap = createEmptyWorkspace();
+  snap.settings.dailyReviewGoal = 10;
+  snap.quickNotes.push({
+    id: 'qn-1',
+    workspace_id: snap.workspace.id,
+    title: 'Nota Teste',
+    content_json: { type: 'doc', content: [] },
+    content_text: 'Ideia chave',
+    pinned: true,
+    color: 'teal',
+    tags: [],
+    created_at: now.toISOString(),
+    updated_at: now.toISOString(),
+  });
+  snap.sources.push({
+    id: 'src-1',
+    workspace_id: snap.workspace.id,
+    title: 'Artigo',
+    source_type: 'txt',
+    storage_path: 'local/artigo.txt',
+    mime_type: 'text/plain',
+    size_bytes: 120,
+    processing_status: 'ready',
+    processing_error: null,
+    extracted_text: 'Conteúdo do artigo.',
+    page_count: 1,
+    ai_enabled: true,
+    reading_progress: 50,
+    notebook_ids: [],
+    created_at: now.toISOString(),
+    updated_at: now.toISOString(),
+  });
+  snap.reviewLogs.push(
+    {
+      id: 'rl-1',
+      flashcard_id: 'c1',
+      rating: 'good',
+      reviewed_at: now.toISOString(),
+      elapsed_days: 0,
+      scheduled_days: 1,
+    },
+    {
+      id: 'rl-2',
+      flashcard_id: 'c2',
+      rating: 'again',
+      reviewed_at: yesterday.toISOString(),
+      elapsed_days: 0,
+      scheduled_days: 0,
+    }
+  );
+  snap.activityEvents.push({
+    id: 'ev-1',
+    workspace_id: snap.workspace.id,
+    event_type: 'note_created',
+    entity_type: 'quick_note',
+    entity_id: 'qn-1',
+    title: 'Nota criada',
+    metadata: {},
+    created_at: twoDaysAgo.toISOString(),
+  });
+  snap.studySessions.push({
+    id: 'ss-1',
+    workspace_id: snap.workspace.id,
+    notebook_id: null,
+    page_id: null,
+    started_at: now.toISOString(),
+    ended_at: now.toISOString(),
+    duration_seconds: 1500,
+    status: 'completed',
+  });
+
+  const metrics = computeStudyMetrics(snap, now, { utc: true });
+  assert.equal(metrics.heatmapDays.length, 84);
+  assert.equal(metrics.currentStreakDays, 3);
+  assert.equal(metrics.bestStreakDays, 3);
+  assert.equal(metrics.todayReviewsCount, 1);
+  assert.equal(metrics.dailyGoalProgressPct, 10);
+  assert.equal(metrics.retentionRatePct, 50);
+  assert.equal(metrics.totalQuickNotesCount, 1);
+  assert.equal(metrics.sourcesInProgressCount, 1);
+  assert.equal(metrics.averageReadingProgress, 50);
+  assert.equal(metrics.weeklyMinutes, 25);
+});
+

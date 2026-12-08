@@ -42,6 +42,7 @@ export function Topbar() {
         { label: project ? `${project.icon} ${project.title}` : 'Projeto', href: pathname },
       ];
     }
+    if (pathname === '/notes') return [{ label: 'Notas', href: '/notes' }];
     if (pathname === '/notebooks') return [{ label: 'Cadernos', href: '/notebooks' }];
     if (pathname.startsWith('/notebooks/')) {
       const id = pathname.split('/')[2];

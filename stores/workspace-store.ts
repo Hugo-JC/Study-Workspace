@@ -1,7 +1,7 @@
 'use client';
 
 import { create } from 'zustand';
-import { createSeedWorkspace } from '@/lib/data/seed';
+import { createEmptyWorkspace } from '@/lib/data/seed';
 import {
   buildKnowledgeChunks,
   tiptapJsonToMarkdown,
@@ -22,6 +22,8 @@ import type {
   LearningStatus,
   Notebook,
   Page,
+  QuickNote,
+  QuickNoteColor,
   Quiz,
   QuizAnswerRecord,
   QuizAttempt,
@@ -34,7 +36,21 @@ import type {
   WorkspaceSnapshot,
 } from '@/types/workspace';
 
-const STORAGE_KEY = 'study-workspace:state:v1';
+const STORAGE_KEY = 'study-workspace:state:v2';
+const LEGACY_STORAGE_KEY = 'study-workspace:state:v1';
+
+const SEED_NOTEBOOK_IDS = new Set(['nb-cyber-01', 'nb-dsa-02']);
+const SEED_PAGE_IDS = new Set(['page-cia-01', 'page-tls-02', 'page-bst-03']);
+const SEED_FOLDER_IDS = new Set(['fld-fund-01', 'fld-crypto-02']);
+const SEED_SOURCE_IDS = new Set(['src-tls-01', 'src-bigo-02']);
+const SEED_DECK_IDS = new Set(['deck-cyber-01']);
+const SEED_CARD_IDS = new Set(['fc-01', 'fc-02', 'fc-03']);
+const SEED_QUIZ_IDS = new Set(['quiz-cyber-01']);
+const SEED_THREAD_IDS = new Set(['thread-welcome-01']);
+const SEED_SESSION_IDS = new Set(['sess-01', 'sess-02']);
+const SEED_EVENT_IDS = new Set(['ev-01', 'ev-02', 'ev-03', 'ev-04']);
+
+export type StudyTimerMode = 'stopwatch' | 'pomodoro' | 'deep_focus';
 
 interface ActiveTimerState {
   sessionId: string;
@@ -43,6 +59,8 @@ interface ActiveTimerState {
   startedAtMs: number;
   accumulatedSeconds: number;
   status: 'active' | 'paused';
+  mode: StudyTimerMode;
+  targetSeconds: number | null;
 }
 
 interface WorkspaceStoreState {
@@ -108,6 +126,27 @@ interface WorkspaceStoreState {
   ) => void;
   deletePage: (pageId: string) => void;
 
+  // Quick Notes (Notas de 1 página)
+  createQuickNote: (input: {
+    title?: string;
+    color?: QuickNoteColor;
+    pinned?: boolean;
+    initialText?: string;
+    initialJson?: TipTapNode;
+    tags?: string[];
+  }) => QuickNote;
+  saveQuickNote: (input: {
+    noteId: string;
+    title?: string;
+    content_json?: TipTapNode;
+  }) => QuickNote | null;
+  updateQuickNoteMeta: (
+    noteId: string,
+    patch: Partial<Pick<QuickNote, 'color' | 'pinned' | 'tags' | 'title'>>
+  ) => void;
+  deleteQuickNote: (noteId: string) => void;
+  promoteQuickNoteToPage: (noteId: string, notebookId: string) => Page | null;
+
   // Sources
   addProcessedSource: (input: {
     id?: string;
@@ -130,6 +169,10 @@ interface WorkspaceStoreState {
   }) => Source;
   toggleSourceNotebook: (sourceId: string, notebookId: string) => void;
   toggleSourceAiEnabled: (sourceId: string) => void;
+  updateSourceReading: (
+    sourceId: string,
+    patch: { reading_progress?: number; bookmarked_excerpt?: string | null }
+  ) => void;
   deleteSource: (sourceId: string) => void;
 
   // AI Assistant
@@ -176,7 +219,12 @@ interface WorkspaceStoreState {
   }) => QuizAttempt;
 
   // Study sessions
-  startStudySession: (input?: { notebookId?: string | null; pageId?: string | null }) => void;
+  startStudySession: (input?: {
+    notebookId?: string | null;
+    pageId?: string | null;
+    mode?: StudyTimerMode;
+    targetSeconds?: number | null;
+  }) => void;
   pauseStudySession: () => void;
   resumeStudySession: () => void;
   finishStudySession: () => StudySession | null;
@@ -220,8 +268,55 @@ function makeEvent(
   };
 }
 
+function normalizeSnapshot(parsed: WorkspaceSnapshot): WorkspaceSnapshot {
+  return {
+    ...createEmptyWorkspace(),
+    ...parsed,
+    quickNotes: Array.isArray(parsed.quickNotes) ? parsed.quickNotes : [],
+  };
+}
+
+function stripLegacySeedItems(legacy: WorkspaceSnapshot): WorkspaceSnapshot {
+  const userNotebooks = legacy.notebooks.filter((n) => !SEED_NOTEBOOK_IDS.has(n.id));
+  const userPages = legacy.pages.filter((p) => !SEED_PAGE_IDS.has(p.id));
+  const userFolders = legacy.folders.filter((f) => !SEED_FOLDER_IDS.has(f.id));
+  const userSources = legacy.sources.filter((s) => !SEED_SOURCE_IDS.has(s.id));
+  const userDecks = legacy.decks.filter((d) => !SEED_DECK_IDS.has(d.id));
+  const userCards = legacy.flashcards.filter((c) => !SEED_CARD_IDS.has(c.id));
+  const userQuizzes = legacy.quizzes.filter((q) => !SEED_QUIZ_IDS.has(q.id));
+  const userQuizIds = new Set(userQuizzes.map((q) => q.id));
+  const userThreads = legacy.threads.filter((t) => !SEED_THREAD_IDS.has(t.id));
+  const userThreadIds = new Set(userThreads.map((t) => t.id));
+
+  return normalizeSnapshot({
+    ...legacy,
+    notebooks: userNotebooks,
+    folders: userFolders,
+    pages: userPages,
+    quickNotes: Array.isArray(legacy.quickNotes) ? legacy.quickNotes : [],
+    sources: userSources,
+    chunks: legacy.chunks.filter(
+      (c) => !SEED_PAGE_IDS.has(c.origin_id) && !SEED_SOURCE_IDS.has(c.origin_id)
+    ),
+    threads: userThreads,
+    messages: legacy.messages.filter((m) => userThreadIds.has(m.thread_id)),
+    decks: userDecks,
+    flashcards: userCards,
+    reviewLogs: legacy.reviewLogs.filter((r) => r.id !== 'rev-seed-01'),
+    quizzes: userQuizzes,
+    quizQuestions: legacy.quizQuestions.filter((qq) => userQuizIds.has(qq.quiz_id)),
+    quizAttempts: legacy.quizAttempts.filter((qa) => userQuizIds.has(qa.quiz_id)),
+    studySessions: legacy.studySessions.filter((s) => !SEED_SESSION_IDS.has(s.id)),
+    activityEvents: legacy.activityEvents.filter((e) => !SEED_EVENT_IDS.has(e.id)),
+    lastVisitedPageId:
+      legacy.lastVisitedPageId && !SEED_PAGE_IDS.has(legacy.lastVisitedPageId)
+        ? legacy.lastVisitedPageId
+        : null,
+  });
+}
+
 export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
-  data: createSeedWorkspace(),
+  data: createEmptyWorkspace(),
   hydrated: false,
   activeTimer: null,
 
@@ -233,16 +328,26 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
       if (raw) {
         const parsed = JSON.parse(raw) as WorkspaceSnapshot;
         if (parsed && parsed.workspace && Array.isArray(parsed.notebooks)) {
-          set({ data: parsed, hydrated: true });
+          set({ data: normalizeSnapshot(parsed), hydrated: true });
+          return;
+        }
+      }
+      const legacyRaw = window.localStorage.getItem(LEGACY_STORAGE_KEY);
+      if (legacyRaw) {
+        const parsedLegacy = JSON.parse(legacyRaw) as WorkspaceSnapshot;
+        if (parsedLegacy && parsedLegacy.workspace && Array.isArray(parsedLegacy.notebooks)) {
+          const migrated = stripLegacySeedItems(parsedLegacy);
+          persistSnapshot(migrated);
+          set({ data: migrated, hydrated: true });
           return;
         }
       }
     } catch {
-      // Fallback to seed on malformed storage
+      // Fallback to clean empty workspace on malformed storage
     }
-    const seed = createSeedWorkspace();
-    persistSnapshot(seed);
-    set({ data: seed, hydrated: true });
+    const empty = createEmptyWorkspace();
+    persistSnapshot(empty);
+    set({ data: empty, hydrated: true });
   },
 
   setLastVisitedPage: (pageId) => {
@@ -561,6 +666,142 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
     });
   },
 
+  createQuickNote: ({
+    title = '',
+    color = 'default',
+    pinned = false,
+    initialText = '',
+    initialJson,
+    tags = [],
+  }) => {
+    const now = new Date().toISOString();
+    const state = get();
+    const trimmedText = initialText.trim();
+    const content_json: TipTapNode = initialJson || {
+      type: 'doc',
+      content: trimmedText
+        ? trimmedText.split('\n\n').map((para) => ({
+            type: 'paragraph',
+            content: [{ type: 'text', text: para }],
+          }))
+        : [{ type: 'paragraph', content: [] }],
+    };
+    const content_text = tiptapJsonToPlainText(content_json);
+    const note: QuickNote = {
+      id: `note-${crypto.randomUUID()}`,
+      workspace_id: state.data.workspace.id,
+      title: title.trim() || 'Nota rápida',
+      content_json,
+      content_text,
+      color,
+      pinned,
+      tags,
+      created_at: now,
+      updated_at: now,
+    };
+
+    const ev = makeEvent(
+      state.data.workspace.id,
+      'note_created',
+      'quick_note',
+      note.id,
+      note.title
+    );
+
+    const next: WorkspaceSnapshot = {
+      ...state.data,
+      quickNotes: [note, ...state.data.quickNotes],
+      activityEvents: [ev, ...state.data.activityEvents].slice(0, 150),
+    };
+    persistSnapshot(next);
+    set({ data: next });
+    return note;
+  },
+
+  saveQuickNote: ({ noteId, title, content_json }) => {
+    const state = get();
+    const existing = state.data.quickNotes.find((n) => n.id === noteId);
+    if (!existing) return null;
+
+    const now = new Date().toISOString();
+    const nextJson = content_json ?? existing.content_json;
+    const nextTitle = title !== undefined ? title.trim() || 'Nota rápida' : existing.title;
+    const nextText = tiptapJsonToPlainText(nextJson);
+
+    const updated: QuickNote = {
+      ...existing,
+      title: nextTitle,
+      content_json: nextJson,
+      content_text: nextText,
+      updated_at: now,
+    };
+
+    const recentSame = state.data.activityEvents.find(
+      (e) =>
+        e.event_type === 'note_updated' &&
+        e.entity_id === updated.id &&
+        Date.now() - new Date(e.created_at).getTime() < 5 * 60 * 1000
+    );
+
+    const activityEvents = recentSame
+      ? state.data.activityEvents
+      : [
+          makeEvent(
+            state.data.workspace.id,
+            'note_updated',
+            'quick_note',
+            updated.id,
+            updated.title
+          ),
+          ...state.data.activityEvents,
+        ].slice(0, 150);
+
+    const next: WorkspaceSnapshot = {
+      ...state.data,
+      quickNotes: state.data.quickNotes.map((n) => (n.id === noteId ? updated : n)),
+      activityEvents,
+    };
+    persistSnapshot(next);
+    set({ data: next });
+    return updated;
+  },
+
+  updateQuickNoteMeta: (noteId, patch) => {
+    set((state) => {
+      const now = new Date().toISOString();
+      const quickNotes = state.data.quickNotes.map((n) =>
+        n.id === noteId ? { ...n, ...patch, updated_at: now } : n
+      );
+      const next = { ...state.data, quickNotes };
+      persistSnapshot(next);
+      return { data: next };
+    });
+  },
+
+  deleteQuickNote: (noteId) => {
+    set((state) => {
+      const next = {
+        ...state.data,
+        quickNotes: state.data.quickNotes.filter((n) => n.id !== noteId),
+      };
+      persistSnapshot(next);
+      return { data: next };
+    });
+  },
+
+  promoteQuickNoteToPage: (noteId, notebookId) => {
+    const state = get();
+    const note = state.data.quickNotes.find((n) => n.id === noteId);
+    if (!note) return null;
+    const created = get().createPage({
+      notebookId,
+      title: note.title,
+      initialJson: note.content_json,
+      tags: note.tags,
+    });
+    return created;
+  },
+
   addProcessedSource: (input) => {
     const now = new Date().toISOString();
     const state = get();
@@ -657,6 +898,49 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
         s.id === sourceId ? { ...s, ai_enabled: !s.ai_enabled } : s
       );
       const next = { ...state.data, sources };
+      persistSnapshot(next);
+      return { data: next };
+    });
+  },
+
+  updateSourceReading: (sourceId, patch) => {
+    set((state) => {
+      const now = new Date().toISOString();
+      let sourceTitle = '';
+      const sources = state.data.sources.map((s) => {
+        if (s.id !== sourceId) return s;
+        sourceTitle = s.title;
+        return {
+          ...s,
+          ...patch,
+          last_read_at: now,
+          updated_at: now,
+        };
+      });
+      if (!sourceTitle) return state;
+
+      const recentRead = state.data.activityEvents.find(
+        (e) =>
+          e.event_type === 'source_read' &&
+          e.entity_id === sourceId &&
+          Date.now() - new Date(e.created_at).getTime() < 5 * 60 * 1000
+      );
+
+      const activityEvents = recentRead
+        ? state.data.activityEvents
+        : [
+            makeEvent(
+              state.data.workspace.id,
+              'source_read',
+              'source',
+              sourceId,
+              sourceTitle,
+              patch.reading_progress !== undefined ? { progress: patch.reading_progress } : {}
+            ),
+            ...state.data.activityEvents,
+          ].slice(0, 150);
+
+      const next = { ...state.data, sources, activityEvents };
       persistSnapshot(next);
       return { data: next };
     });
@@ -962,6 +1246,9 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
   startStudySession: (input) => {
     const existing = get().activeTimer;
     if (existing) return;
+    const mode: StudyTimerMode = input?.mode ?? 'stopwatch';
+    const defaultTarget =
+      mode === 'pomodoro' ? 25 * 60 : mode === 'deep_focus' ? 50 * 60 : null;
     set({
       activeTimer: {
         sessionId: `sess-${crypto.randomUUID()}`,
@@ -970,6 +1257,8 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
         startedAtMs: Date.now(),
         accumulatedSeconds: 0,
         status: 'active',
+        mode,
+        targetSeconds: input?.targetSeconds !== undefined ? input.targetSeconds : defaultTarget,
       },
     });
   },
@@ -1087,17 +1376,20 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
 
   exportAllNotesMarkdown: () => {
     const state = get().data;
-    return state.pages
-      .map((page) => {
-        const nb = state.notebooks.find((n) => n.id === page.notebook_id);
-        const md = tiptapJsonToMarkdown(page.content_json);
-        return `<!-- Caderno: ${nb?.title || 'Sem caderno'} | Estado: ${page.learning_status} -->\n\n${md}`;
-      })
-      .join('\n\n---\n\n');
+    const pageExports = state.pages.map((page) => {
+      const nb = state.notebooks.find((n) => n.id === page.notebook_id);
+      const md = tiptapJsonToMarkdown(page.content_json);
+      return `<!-- Caderno: ${nb?.title || 'Sem caderno'} | Estado: ${page.learning_status} -->\n\n${md}`;
+    });
+    const noteExports = state.quickNotes.map((note) => {
+      const md = tiptapJsonToMarkdown(note.content_json);
+      return `<!-- Nota rápida: ${note.title} -->\n\n# ${note.title}\n\n${md}`;
+    });
+    return [...pageExports, ...noteExports].join('\n\n---\n\n');
   },
 
   resetWorkspace: () => {
-    const fresh = createSeedWorkspace();
+    const fresh = createEmptyWorkspace();
     persistSnapshot(fresh);
     set({ data: fresh, activeTimer: null });
   },

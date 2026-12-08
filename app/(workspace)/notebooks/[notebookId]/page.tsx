@@ -29,6 +29,7 @@ import { useUIStore } from '@/stores/ui-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 import { OptionSelect } from '@/components/ui/option-select';
 import { ShareItemButton } from '@/components/projects/ShareItemButton';
+import { markdownToTipTapJson } from '@/lib/documents/markdown-to-tiptap';
 import { notebookToMarkdown } from '@/lib/projects/markdown';
 
 export default function NotebookDetailPage({
@@ -113,6 +114,37 @@ export default function NotebookDetailPage({
       title: newPageTitle,
     });
     setNewPageTitle('');
+    router.push(`/pages/${pg.id}`);
+  };
+
+  const handleCreateFromTemplate = (
+    tpl: 'cornell' | 'feynman' | 'exam'
+  ) => {
+    const templates = {
+      cornell: {
+        title: 'Notas Cornell',
+        icon: '🗒️',
+        md: '# Notas Cornell\n\n## Tópicos e Perguntas-Chave\n\n- Qual é a ideia central deste tema?\n- Que conceitos precisam de revisão?\n\n## Apontamentos da Aula / Leitura\n\nEscreve aqui as ideias principais de forma estruturada.\n\n## Síntese Final (em 3 frases)\n\n> Resume o essencial com as tuas próprias palavras.',
+      },
+      feynman: {
+        title: 'Técnica de Feynman',
+        icon: '🧠',
+        md: '# Técnica de Feynman\n\n## 1. Conceito escolhido\n\nNome do tema:\n\n## 2. Explicação simples (como para um iniciante)\n\nExplica sem jargão técnico.\n\n## 3. Lacunas detetadas\n\n- [ ] Ponto que ainda não domino totalmente\n\n## 4. Analogia e exemplo prático\n\n',
+      },
+      exam: {
+        title: 'Plano de Revisão para Exame',
+        icon: '🎯',
+        md: '# Plano de Revisão\n\n## Matéria prioritária\n\n- [ ] Rever definições fundamentais\n- [ ] Resolver exercícios práticos\n- [ ] Testar recordação ativa sem consultar apontamentos\n\n## Dúvidas em aberto\n\n',
+      },
+    } as const;
+    const chosen = templates[tpl];
+    const pg = createPage({
+      notebookId,
+      folderId: selectedFolderId || null,
+      title: chosen.title,
+      icon: chosen.icon,
+      initialJson: markdownToTipTapJson(chosen.md),
+    });
     router.push(`/pages/${pg.id}`);
   };
 
@@ -465,6 +497,38 @@ export default function NotebookDetailPage({
               <span>Nova pasta</span>
             </Button>
           </form>
+        </div>
+
+        {/* One-click Student Page Templates */}
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="inline-flex items-center gap-1.5 font-medium text-muted-foreground">
+            <Sparkles className="h-3.5 w-3.5 text-accent-teal" aria-hidden="true" />
+            Modelos rápidos:
+          </span>
+          <button
+            type="button"
+            onClick={() => handleCreateFromTemplate('cornell')}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-surface px-2.5 py-1.5 font-medium text-foreground shadow-xs transition-colors hover:bg-surface-hover"
+          >
+            <span aria-hidden="true">🗒️</span>
+            <span>Notas Cornell</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleCreateFromTemplate('feynman')}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-surface px-2.5 py-1.5 font-medium text-foreground shadow-xs transition-colors hover:bg-surface-hover"
+          >
+            <span aria-hidden="true">🧠</span>
+            <span>Técnica de Feynman</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleCreateFromTemplate('exam')}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-surface px-2.5 py-1.5 font-medium text-foreground shadow-xs transition-colors hover:bg-surface-hover"
+          >
+            <span aria-hidden="true">🎯</span>
+            <span>Plano de Exame</span>
+          </button>
         </div>
 
         {/* Folders & Pages + Linked Sources */}

@@ -9,6 +9,7 @@ import {
   GraduationCap,
   Search,
   Sparkles,
+  StickyNote,
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { useUIStore } from '@/stores/ui-store';
@@ -16,7 +17,7 @@ import { useWorkspaceStore } from '@/stores/workspace-store';
 
 interface SearchResultItem {
   id: string;
-  kind: 'notebook' | 'page' | 'source' | 'action';
+  kind: 'notebook' | 'note' | 'page' | 'source' | 'action';
   title: string;
   subtitle: string;
   href: string;
@@ -62,6 +63,22 @@ export function CommandPalette() {
           });
         }
       });
+
+    (data.quickNotes ?? []).forEach((note) => {
+      if (
+        !q ||
+        note.title.toLowerCase().includes(q) ||
+        note.content_text.toLowerCase().includes(q)
+      ) {
+        items.push({
+          id: note.id,
+          kind: 'note',
+          title: note.title,
+          subtitle: 'Nota rápida',
+          href: `/notes?id=${note.id}`,
+        });
+      }
+    });
 
     data.pages.forEach((p) => {
       const nb = data.notebooks.find((n) => n.id === p.notebook_id);
@@ -169,6 +186,12 @@ export function CommandPalette() {
                     <div className="flex min-w-0 items-center gap-3">
                       {item.kind === 'notebook' && (
                         <BookOpen
+                          className="h-4 w-4 shrink-0 text-accent-teal"
+                          aria-hidden="true"
+                        />
+                      )}
+                      {item.kind === 'note' && (
+                        <StickyNote
                           className="h-4 w-4 shrink-0 text-accent-teal"
                           aria-hidden="true"
                         />

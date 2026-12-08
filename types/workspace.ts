@@ -90,6 +90,27 @@ export interface Page {
   updated_at: string;
 }
 
+export type QuickNoteColor =
+  | 'default'
+  | 'teal'
+  | 'amber'
+  | 'sky'
+  | 'rose'
+  | 'violet';
+
+export interface QuickNote {
+  id: string;
+  workspace_id: string;
+  title: string;
+  content_json: TipTapNode;
+  content_text: string;
+  color: QuickNoteColor;
+  pinned: boolean;
+  tags: string[];
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Source {
   id: string;
   workspace_id: string;
@@ -104,6 +125,9 @@ export interface Source {
   page_count: number | null;
   ai_enabled: boolean;
   notebook_ids: string[];
+  reading_progress?: number;
+  bookmarked_excerpt?: string | null;
+  last_read_at?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -336,7 +360,10 @@ export type ActivityEventType =
   | 'page_created'
   | 'page_updated'
   | 'page_status_changed'
+  | 'note_created'
+  | 'note_updated'
   | 'source_uploaded'
+  | 'source_read'
   | 'flashcard_reviewed'
   | 'quiz_completed'
   | 'study_session_completed';
@@ -366,6 +393,7 @@ export interface WorkspaceSnapshot {
   notebooks: Notebook[];
   folders: Folder[];
   pages: Page[];
+  quickNotes: QuickNote[];
   sources: Source[];
   chunks: KnowledgeChunk[];
   threads: AIThread[];

@@ -9,6 +9,53 @@ import type {
 
 export const SEED_ANCHOR_MS = Date.UTC(2026, 10, 27, 9, 0, 0);
 
+export function createEmptyWorkspace(): WorkspaceSnapshot {
+  const nowIso = new Date(SEED_ANCHOR_MS).toISOString();
+  const workspaceId = 'ws-personal-01';
+  const userId = 'user-local-01';
+
+  return {
+    profile: {
+      id: userId,
+      display_name: 'Visitante',
+      email: '',
+      locale: 'pt',
+      created_at: nowIso,
+    },
+    workspace: {
+      id: workspaceId,
+      owner_id: userId,
+      name: 'O Meu Workspace',
+      created_at: nowIso,
+      updated_at: nowIso,
+    },
+    notebooks: [],
+    folders: [],
+    pages: [],
+    quickNotes: [],
+    sources: [],
+    chunks: [],
+    threads: [],
+    messages: [],
+    decks: [],
+    flashcards: [],
+    reviewLogs: [],
+    quizzes: [],
+    quizQuestions: [],
+    quizAttempts: [],
+    studySessions: [],
+    activityEvents: [],
+    settings: {
+      theme: 'dark',
+      locale: 'pt',
+      confirmAIDrafts: true,
+      defaultContextMode: 'general',
+      dailyReviewGoal: 20,
+    },
+    lastVisitedPageId: null,
+  };
+}
+
 export function createSeedWorkspace(): WorkspaceSnapshot {
   const now = new Date(SEED_ANCHOR_MS);
   const iso = (hoursAgo: number) =>
@@ -428,6 +475,7 @@ export function createSeedWorkspace(): WorkspaceSnapshot {
       },
     ],
     pages,
+    quickNotes: [],
     sources,
     chunks,
     threads: [

@@ -2,6 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { collapseDiff, diffLines, diffStats } from './diff';
 import { addTask, headings, parseDeckCards, parseTasks, splitIntoPages, toggleTask, wordCount } from './markdown';
+import {
+  parseSharedProjectPages,
+  serializeSharedProjectPages,
+  sharedPagesToReadableMarkdown,
+} from './pages';
 
 test('diffLines finds added and removed lines with line numbers', () => {
   const ops = diffLines('a\nb\nc', 'a\nB\nc\nd');
@@ -44,3 +49,28 @@ test('shared notebooks split back into pages and decks into cards', () => {
   assert.deepEqual(pages.map((p) => p.title), ['Um', 'Dois']);
   assert.deepEqual(parseDeckCards('Deck\n\n### 1. Pergunta\n\nResposta\n\n### 2. Outra\n\nR2'), [{ front: 'Pergunta', back: 'Resposta' }, { front: 'Outra', back: 'R2' }]);
 });
+
+test('shared project multi-page codec preserves backward compatibility and round-trips pages', () => {
+  const plain = '# Só uma página\n\nConteúdo normal.';
+  const parsedPlain = parseSharedProjectPages(plain, 'Principal');
+  assert.equal(parsedPlain.length, 1);
+  assert.equal(parsedPlain[0].title, 'Principal');
+  assert.equal(parsedPlain[0].content, plain);
+  assert.equal(serializeSharedProjectPages(parsedPlain, 'Principal'), plain);
+
+  const multi = [
+    { id: 'p1', title: 'Introdução', icon: '📘', content: '# Intro\n\nTexto 1' },
+    { id: 'p2', title: 'Experiências', icon: '🔬', content: '## Dados\n\n- [ ] Testar' },
+  ];
+  const serialized = serializeSharedProjectPages(multi);
+  assert.ok(serialized.startsWith('<!-- SW_PAGES_V1 -->'));
+  const roundTrip = parseSharedProjectPages(serialized);
+  assert.equal(roundTrip.length, 2);
+  assert.deepEqual(roundTrip, multi);
+
+  const readable = sharedPagesToReadableMarkdown('Projeto Bioma', roundTrip);
+  assert.ok(readable.includes('# Projeto Bioma'));
+  assert.ok(readable.includes('## 📘 Introdução'));
+  assert.ok(readable.includes('## 🔬 Experiências'));
+});
+

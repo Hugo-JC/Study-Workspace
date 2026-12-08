@@ -1,11 +1,14 @@
 'use client';
 
+import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { MascotLogo } from '@/components/shared/MascotLogo';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { AssistantPanel } from '@/features/assistant/AssistantPanel';
+import { useAccount } from '@/hooks/use-account';
 import { SharedRealtime } from '@/hooks/use-shared-projects';
 import { useUIStore } from '@/stores/ui-store';
+import { AuthGuestGate } from './AuthGuestGate';
 import { CommandPalette } from './CommandPalette';
 import { MobileBottomNav } from './MobileBottomNav';
 import { QuickCreateModal } from './QuickCreateModal';
@@ -16,6 +19,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const aiDrawerOpen = useUIStore((s) => s.aiDrawerOpen);
   const setAiDrawerOpen = useUIStore((s) => s.setAiDrawerOpen);
+  const guestMode = useUIStore((s) => s.guestMode);
+  const guestHydrated = useUIStore((s) => s.guestHydrated);
+  const hydrateGuestMode = useUIStore((s) => s.hydrateGuestMode);
+  const enterGuestMode = useUIStore((s) => s.enterGuestMode);
+
+  const { data: account, isLoading } = useAccount();
+
+  useEffect(() => {
+    hydrateGuestMode();
+  }, [hydrateGuestMode]);
+
+  if (!guestHydrated || isLoading) {
+    return (
+      <div className="flex h-dvh w-full items-center justify-center bg-background">
+        <div className="flex flex-col items-center gap-3 text-muted-foreground">
+          <MascotLogo size={40} mood="idle" className="animate-pulse" />
+        </div>
+      </div>
+    );
+  }
+
+  if (!account && !guestMode) {
+    return <AuthGuestGate onContinueAsGuest={enterGuestMode} />;
+  }
 
   // On the dedicated /assistant route, avoid showing a duplicate right drawer
   const showDrawer = aiDrawerOpen && pathname !== '/assistant';

@@ -4,8 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  AlertTriangle, ArrowLeft, BookPlus, CheckSquare, Columns2, Copy, Download, Eye, FileText, History, Link2, Loader2, LogOut,
-  MessageSquare, MessageSquarePlus, MoreHorizontal, PenLine, Save, Trash2, Users,
+  AlertTriangle, ArrowLeft, BookPlus, Check, CheckSquare, Columns2, Copy, Download, Eye, FilePlus2, FileText, History, Link2, Loader2, LogOut,
+  MessageSquare, MessageSquarePlus, MoreHorizontal, Pencil, PenLine, Plus, Save, Trash2, Users,
 } from 'lucide-react';
 import { motion, MotionConfig } from 'motion/react';
 import { toast } from 'sonner';
@@ -29,9 +29,15 @@ import { TasksPanel } from '@/components/projects/TasksPanel';
 import { UserAvatar } from '@/components/projects/UserAvatar';
 import { markSeen, useLastSynced, useSharedProjects } from '@/hooks/use-shared-projects';
 import { useLocalPreference } from '@/hooks/use-local-preference';
-import { KIND_LABEL, ROLE_LABEL, sharedAction, sharedProjectsKey, type SharedData, type SharedProject } from '@/lib/projects/client';
+import { KIND_LABEL, ROLE_LABEL, sharedAction, type SharedData, type SharedProject } from '@/lib/projects/client';
 import { importSharedItem } from '@/lib/projects/import';
 import { addTask, headings, parseTasks, toggleTask, wordCount } from '@/lib/projects/markdown';
+import {
+  parseSharedProjectPages,
+  serializeSharedProjectPages,
+  sharedPagesToReadableMarkdown,
+  type SharedProjectPage,
+} from '@/lib/projects/pages';
 import { fullDate, timeAgo } from '@/lib/projects/time';
 import { SPRING_SNAPPY } from '@/lib/motion';
 import { cn } from '@/lib/utils';
@@ -86,6 +92,10 @@ function Workspace({ project, userId, refresh, refreshing }: { project: SharedPr
   const [recovered] = useState(() => readDraft(project.id, canEdit));
   const [draft, setDraft] = useState(recovered?.content ?? project.content);
   const [base, setBase] = useState(recovered ? { version: recovered.version, content: recovered.baseContent } : { version: project.version, content: project.content });
+  const [syncedRemoteVersion, setSyncedRemoteVersion] = useState(project.version);
+  const [activePageId, setActivePageId] = useState<string>('pg-1');
+  const [renamingPageId, setRenamingPageId] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState('');
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [saveOpen, setSaveOpen] = useState(false);
@@ -97,13 +107,14 @@ function Workspace({ project, userId, refresh, refreshing }: { project: SharedPr
   const dirty = draft !== base.content;
   const remoteAhead = project.version > base.version;
 
-  // A newer remote version with nothing local to protect: adopt it right away.
-  useEffect(() => {
+  // Render-time remote sync without useEffect setState.
+  if (project.version !== syncedRemoteVersion) {
+    setSyncedRemoteVersion(project.version);
     if (project.version > base.version && !dirty) {
       setDraft(project.content);
       setBase({ version: project.version, content: project.content });
     }
-  }, [project.version, project.content, base.version, dirty]);
+  }
 
   useEffect(() => {
     if (recovered) toast.info('Rascunho recuperado', { id: 'draft-recovered', description: 'As alterações que não guardaste foram restauradas.' });
@@ -126,6 +137,76 @@ function Workspace({ project, userId, refresh, refreshing }: { project: SharedPr
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
+
+  // Multi-page parsing over draft
+  const pages = useMemo<SharedProjectPage[]>(
+    () => parseSharedProjectPages(draft),
+    [draft]
+  );
+
+  const activePage = useMemo(
+    () => pages.find((p) => p.id === activePageId) ?? pages[0],
+    [pages, activePageId]
+  );
+
+  const updatePages = useCallback(
+    (nextPages: SharedProjectPage[]) => {
+      setDraft(serializeSharedProjectPages(nextPages));
+    },
+    []
+  );
+
+  const updateActivePageContent = useCallback(
+    (nextContent: string) => {
+      const nextPages = pages.map((p) =>
+        p.id === activePage.id ? { ...p, content: nextContent } : p
+      );
+      updatePages(nextPages);
+    },
+    [pages, activePage.id, updatePages]
+  );
+
+  const handleAddPage = () => {
+    if (!canEdit) return;
+    const newId = `pg-${crypto.randomUUID().slice(0, 8)}`;
+    const nextPage: SharedProjectPage = {
+      id: newId,
+      title: `Página ${pages.length + 1}`,
+      icon: '📄',
+      content: '',
+    };
+    const nextPages = [...pages, nextPage];
+    updatePages(nextPages);
+    setActivePageId(newId);
+    setRenamingPageId(newId);
+    setRenameValue(nextPage.title);
+  };
+
+  const handleCommitPageRename = () => {
+    if (!renamingPageId) return;
+    const trimmed = renameValue.trim();
+    if (trimmed) {
+      updatePages(
+        pages.map((p) => (p.id === renamingPageId ? { ...p, title: trimmed } : p))
+      );
+    }
+    setRenamingPageId(null);
+  };
+
+  const handleUpdatePageIcon = (pageId: string, icon: string) => {
+    if (!canEdit) return;
+    updatePages(pages.map((p) => (p.id === pageId ? { ...p, icon } : p)));
+  };
+
+  const handleDeletePage = (pageId: string) => {
+    if (!canEdit || pages.length <= 1) return;
+    const nextPages = pages.filter((p) => p.id !== pageId);
+    updatePages(nextPages);
+    if (activePage.id === pageId) {
+      setActivePageId(nextPages[0].id);
+    }
+    toast('Página removida', { description: 'Guarda para aplicar a alteração ao grupo.' });
+  };
 
   const save = useCallback(async (opts?: { content?: string; message?: string; overwrite?: boolean; silent?: boolean }) => {
     const content = opts?.content ?? draft;
@@ -173,6 +254,13 @@ function Workspace({ project, userId, refresh, refreshing }: { project: SharedPr
     void save({ content: next, message: label, silent: true });
   }
 
+  function applyPageTaskChange(nextPageContent: string, label: string) {
+    const nextPages = pages.map((p) =>
+      p.id === activePage.id ? { ...p, content: nextPageContent } : p
+    );
+    applyTaskChange(serializeSharedProjectPages(nextPages), label);
+  }
+
   const changeView = setStoredView;
 
   async function updateMeta(patch: Partial<Pick<SharedProject, 'title' | 'description' | 'icon'>>) {
@@ -184,7 +272,8 @@ function Workspace({ project, userId, refresh, refreshing }: { project: SharedPr
   }
 
   function exportMarkdown() {
-    const blob = new Blob([`# ${project.title}\n\n${draft}`], { type: 'text/markdown;charset=utf-8' });
+    const readable = sharedPagesToReadableMarkdown(project.title, pages);
+    const blob = new Blob([readable], { type: 'text/markdown;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = Object.assign(document.createElement('a'), { href: url, download: `${project.title.replace(/[^\p{L}\p{N}\- ]/gu, '').trim() || 'projeto'}.md` });
     a.click();
@@ -204,12 +293,16 @@ function Workspace({ project, userId, refresh, refreshing }: { project: SharedPr
   }
 
   const tasks = useMemo(() => parseTasks(draft), [draft]);
-  const outline = useMemo(() => headings(draft), [draft]);
-  const words = useMemo(() => wordCount(draft), [draft]);
+  const outline = useMemo(() => headings(activePage.content), [activePage.content]);
+  const pageWords = useMemo(() => wordCount(activePage.content), [activePage.content]);
+  const totalWords = useMemo(
+    () => pages.reduce((sum, p) => sum + wordCount(p.content), 0),
+    [pages]
+  );
   const { stats: draftStats } = useDiff(base.content, draft);
 
   const TABS: { id: Tab; label: string; icon: typeof FileText; count?: number }[] = [
-    { id: 'document', label: 'Documento', icon: FileText },
+    { id: 'document', label: pages.length > 1 ? 'Páginas' : 'Documento', icon: FileText, count: pages.length > 1 ? pages.length : undefined },
     { id: 'tasks', label: 'Tarefas', icon: CheckSquare, count: tasks.length ? tasks.filter((t) => !t.done).length : undefined },
     { id: 'comments', label: 'Comentários', icon: MessageSquare, count: project.open_comments || undefined },
     { id: 'history', label: 'Histórico', icon: History },
@@ -236,7 +329,7 @@ function Workspace({ project, userId, refresh, refreshing }: { project: SharedPr
                   <p className="text-xs text-muted-foreground">Descreve o que mudou para o grupo perceber no histórico.</p>
                 </div>
                 <form onSubmit={(e) => { e.preventDefault(); void save(); }} className="flex flex-col gap-2.5">
-                  <Input autoFocus value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Ex.: Acrescentei a introdução" maxLength={200} className="h-9" aria-label="Descrição da versão" />
+                  <Input autoFocus value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Ex.: Acrescentei nova página" maxLength={200} className="h-9" aria-label="Descrição da versão" />
                   <div className="flex items-center justify-between">
                     <DiffStat added={draftStats.added} removed={draftStats.removed} />
                     <Button type="submit" size="xs" disabled={saving}>{saving && <Loader2 className="animate-spin" />}Guardar versão</Button>
@@ -250,7 +343,7 @@ function Workspace({ project, userId, refresh, refreshing }: { project: SharedPr
             <DropdownMenuContent align="end" className="w-60">
               <DropdownMenuGroup>
                 <DropdownMenuItem onClick={async () => { await navigator.clipboard.writeText(window.location.href); toast.success('Link copiado', { description: 'Só membros do projeto o conseguem abrir.' }); }}><Link2 /> Copiar link</DropdownMenuItem>
-                <DropdownMenuItem onClick={async () => { await navigator.clipboard.writeText(draft); toast.success('Markdown copiado'); }}><Copy /> Copiar Markdown</DropdownMenuItem>
+                <DropdownMenuItem onClick={async () => { await navigator.clipboard.writeText(sharedPagesToReadableMarkdown(project.title, pages)); toast.success('Markdown copiado'); }}><Copy /> Copiar Markdown</DropdownMenuItem>
                 <DropdownMenuItem onClick={exportMarkdown}><Download /> Exportar .md</DropdownMenuItem>
                 <DropdownMenuItem onClick={() => { const route = importSharedItem(project, draft); toast.success(project.kind === 'deck' ? 'Deck copiado para os teus flashcards' : 'Copiado para os teus cadernos', { action: { label: 'Abrir', onClick: () => router.push(route) } }); }}>
                   <BookPlus /> {project.kind === 'deck' ? 'Copiar para os meus flashcards' : 'Copiar para os meus cadernos'}
@@ -340,10 +433,14 @@ function Workspace({ project, userId, refresh, refreshing }: { project: SharedPr
           </button>
         ))}
         {tab === 'document' && canEdit && (
-          <div className="ml-auto hidden shrink-0 items-center gap-1 md:flex">
+          <div className="ml-auto hidden shrink-0 items-center gap-1.5 md:flex">
             {selection && (
               <Button size="xs" variant="ghost" onClick={() => { setQuote(selection); setTab('comments'); }} className="animate-in fade-in"><MessageSquarePlus /> Comentar seleção</Button>
             )}
+            <Button size="xs" variant="ghost" onClick={handleAddPage} aria-label="Adicionar nova página ao projeto">
+              <FilePlus2 className="size-3.5 text-accent-teal" />
+              <span>Nova página</span>
+            </Button>
             <div className="flex h-8 items-center rounded-lg bg-surface-elevated/75 p-0.5" role="group" aria-label="Modo de visualização">
               {([['edit', PenLine, 'Escrever'], ['split', Columns2, 'Dividir'], ['preview', Eye, 'Ler']] as const).map(([mode, Icon, label]) => (
                 <Tooltip key={mode}>
@@ -358,23 +455,147 @@ function Workspace({ project, userId, refresh, refreshing }: { project: SharedPr
         )}
       </div>
 
+      {/* Multi-page Strip for Shared Workspace */}
+      {tab === 'document' && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-surface-elevated/45 p-1.5">
+          <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none]">
+            {pages.map((pg) => {
+              const isActive = pg.id === activePage.id;
+              const isRenaming = renamingPageId === pg.id;
+              return (
+                <div
+                  key={pg.id}
+                  className={cn(
+                    'group relative flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition-colors duration-150',
+                    isActive
+                      ? 'bg-surface text-foreground shadow-xs'
+                      : 'text-muted-foreground hover:bg-surface/60 hover:text-foreground'
+                  )}
+                >
+                  {canEdit ? (
+                    <EmojiPicker
+                      value={pg.icon}
+                      onChange={(icon) => handleUpdatePageIcon(pg.id, icon)}
+                      size="sm"
+                      className="h-5 w-5 text-xs"
+                    />
+                  ) : (
+                    <span className="text-xs" aria-hidden="true">{pg.icon}</span>
+                  )}
+
+                  {isRenaming ? (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        handleCommitPageRename();
+                      }}
+                      className="flex items-center gap-1"
+                    >
+                      <input
+                        autoFocus
+                        value={renameValue}
+                        onChange={(e) => setRenameValue(e.target.value)}
+                        onBlur={handleCommitPageRename}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Escape') setRenamingPageId(null);
+                        }}
+                        maxLength={80}
+                        aria-label="Novo nome da página"
+                        className="w-32 rounded bg-surface-elevated px-1.5 py-0.5 text-xs text-foreground outline-none ring-1 ring-accent-teal"
+                      />
+                      <button type="submit" aria-label="Confirmar nome" className="text-accent-teal">
+                        <Check className="size-3" />
+                      </button>
+                    </form>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setActivePageId(pg.id)}
+                      onDoubleClick={() => {
+                        if (!canEdit) return;
+                        setRenamingPageId(pg.id);
+                        setRenameValue(pg.title);
+                      }}
+                      className="max-w-[160px] truncate text-left"
+                    >
+                      {pg.title}
+                    </button>
+                  )}
+
+                  {canEdit && !isRenaming && (
+                    <div className={cn('flex items-center gap-0.5 transition-opacity', isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-100')}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRenamingPageId(pg.id);
+                          setRenameValue(pg.title);
+                        }}
+                        aria-label={`Renomear ${pg.title}`}
+                        className="rounded p-0.5 text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+                      >
+                        <Pencil className="size-2.5" />
+                      </button>
+                      {pages.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeletePage(pg.id)}
+                          aria-label={`Remover ${pg.title}`}
+                          className="rounded p-0.5 text-muted-foreground hover:bg-surface-hover hover:text-danger"
+                        >
+                          <Trash2 className="size-2.5" />
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {canEdit && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              onClick={handleAddPage}
+              className="shrink-0 whitespace-nowrap"
+            >
+              <Plus className="size-3.5 text-accent-teal" />
+              <span>Adicionar página</span>
+            </Button>
+          )}
+        </div>
+      )}
+
       <div className="surface-card overflow-hidden rounded-2xl" role="tabpanel">
         {tab === 'document' && (
           <div className="grid lg:grid-cols-[1fr_220px]">
             <div className={cn('grid min-w-0', canEdit && viewMode === 'split' && 'md:grid-cols-2 md:divide-x md:divide-border')}>
               {canEdit && viewMode !== 'preview' && (
-                <MarkdownEditor ref={editorRef} value={draft} onChange={setDraft} onSave={quickSave} onSelectionChange={setSelection} />
+                <MarkdownEditor
+                  key={activePage.id}
+                  ref={editorRef}
+                  value={activePage.content}
+                  onChange={updateActivePageContent}
+                  onSave={quickSave}
+                  onSelectionChange={setSelection}
+                />
               )}
               {(!canEdit || viewMode !== 'edit') && (
                 <div className={cn('min-w-0 overflow-y-auto px-5 py-5 sm:px-8', canEdit && viewMode === 'split' && 'hidden md:block md:max-h-[75vh]')}>
-                  <MarkdownPreview content={draft} onToggleTask={canEdit ? (line) => applyTaskChange(toggleTask(draft, line), 'Tarefa atualizada') : undefined} />
+                  <MarkdownPreview
+                    content={activePage.content}
+                    onToggleTask={canEdit ? (line) => applyPageTaskChange(toggleTask(activePage.content, line), 'Tarefa atualizada') : undefined}
+                  />
                 </div>
               )}
             </div>
             <aside className="hidden border-l border-border p-4 lg:block">
               <div className="sticky top-4 flex flex-col gap-5">
                 <div>
-                  <p className="mb-2 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">Nesta página</p>
+                  <p className="mb-2 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+                    Nesta página · {activePage.title}
+                  </p>
                   {outline.length === 0 ? <p className="text-xs text-muted-foreground">Usa # para criar títulos.</p> : (
                     <ul className="flex flex-col gap-0.5">
                       {outline.map((h) => (
@@ -386,10 +607,10 @@ function Workspace({ project, userId, refresh, refreshing }: { project: SharedPr
                   )}
                 </div>
                 <dl className="grid grid-cols-2 gap-3 border-t border-border pt-4 text-xs">
-                  <div><dt className="text-muted-foreground">Palavras</dt><dd className="font-medium tabular-nums text-foreground">{words.toLocaleString('pt-PT')}</dd></div>
-                  <div><dt className="text-muted-foreground">Leitura</dt><dd className="font-medium tabular-nums text-foreground">{Math.max(1, Math.round(words / 220))} min</dd></div>
+                  <div><dt className="text-muted-foreground">Página</dt><dd className="font-medium tabular-nums text-foreground">{pageWords.toLocaleString('pt-PT')} pal.</dd></div>
+                  <div><dt className="text-muted-foreground">Total projeto</dt><dd className="font-medium tabular-nums text-foreground">{totalWords.toLocaleString('pt-PT')} pal.</dd></div>
+                  <div><dt className="text-muted-foreground">Páginas</dt><dd className="font-medium tabular-nums text-foreground">{pages.length}</dd></div>
                   <div><dt className="text-muted-foreground">Tarefas</dt><dd className="font-medium tabular-nums text-foreground">{tasks.filter((t) => t.done).length}/{tasks.length}</dd></div>
-                  <div><dt className="text-muted-foreground">Versão</dt><dd className="font-medium tabular-nums text-foreground">v{project.version}</dd></div>
                 </dl>
               </div>
             </aside>

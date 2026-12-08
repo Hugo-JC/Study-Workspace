@@ -11,11 +11,56 @@ import { Input } from '@/components/ui/input';
 import { EmojiPicker } from '@/components/projects/EmojiPicker';
 import { cn } from '@/lib/utils';
 import { sharedAction, sharedProjectsKey } from '@/lib/projects/client';
+import { serializeSharedProjectPages } from '@/lib/projects/pages';
 
 const TEMPLATES = [
   { id: 'blank', icon: '📁', label: 'Em branco', hint: 'Começa do zero', content: '' },
-  { id: 'group', icon: '🧩', label: 'Trabalho de grupo', hint: 'Objetivo, tarefas e entrega', content: '## Objetivo\n\nDescreve o que o grupo tem de entregar.\n\n## Tarefas\n\n- [ ] Dividir o trabalho\n- [ ] Pesquisa inicial\n- [ ] Rever e entregar\n\n## Notas\n\n## Entrega\n\n**Data:** \n' },
-  { id: 'plan', icon: '🗓️', label: 'Plano de estudo', hint: 'Semana a semana', content: '## Meta\n\n## Semana 1\n\n- [ ] \n\n## Semana 2\n\n- [ ] \n\n## Recursos\n\n' },
+  {
+    id: 'group',
+    icon: '🧩',
+    label: 'Trabalho de grupo (3 pág.)',
+    hint: 'Objetivo, Pesquisa e Entrega',
+    content: serializeSharedProjectPages([
+      {
+        id: 'pg-obj',
+        title: 'Objetivo & Tarefas',
+        icon: '🎯',
+        content: '## Objetivo\n\nDescreve o que o grupo tem de entregar.\n\n## Tarefas\n\n- [ ] Dividir o trabalho\n- [ ] Pesquisa inicial\n- [ ] Rever e entregar',
+      },
+      {
+        id: 'pg-research',
+        title: 'Pesquisa & Notas',
+        icon: '📚',
+        content: '## Fontes principais\n\n- \n\n## Síntese\n\nEscreve aqui as descobertas do grupo.',
+      },
+      {
+        id: 'pg-delivery',
+        title: 'Entrega final',
+        icon: '🚀',
+        content: '## Checklist de revisão\n\n- [ ] Verificar referências\n- [ ] Rever formatação\n\n**Data de entrega:** ',
+      },
+    ]),
+  },
+  {
+    id: 'plan',
+    icon: '🗓️',
+    label: 'Plano de estudo (2 pág.)',
+    hint: 'Cronograma e Recursos',
+    content: serializeSharedProjectPages([
+      {
+        id: 'pg-plan',
+        title: 'Plano semanal',
+        icon: '🗓️',
+        content: '## Meta\n\n## Semana 1\n\n- [ ] \n\n## Semana 2\n\n- [ ] ',
+      },
+      {
+        id: 'pg-res',
+        title: 'Recursos & Bibliografia',
+        icon: '🔖',
+        content: '## Leituras recomendadas\n\n- \n\n## Exercícios\n\n- [ ] ',
+      },
+    ]),
+  },
   { id: 'notes', icon: '📝', label: 'Notas de aula', hint: 'Resumo partilhado', content: '## Resumo\n\n## Conceitos-chave\n\n- \n\n## Dúvidas\n\n> Escreve aqui as dúvidas para a próxima aula.\n' },
 ];
 

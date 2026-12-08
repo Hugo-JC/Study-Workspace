@@ -8,9 +8,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { createClient } from '@/lib/supabase/client';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
+import { useUIStore } from '@/stores/ui-store';
 
 export default function LoginPage() {
   const router = useRouter();
+  const enterGuestMode = useUIStore((s) => s.enterGuestMode);
   const supabaseAvailable = isSupabaseConfigured();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -122,6 +124,18 @@ export default function LoginPage() {
 
           <Button type="submit" disabled={loading} className="w-full">
             {loading ? 'A entrar...' : 'Entrar'}
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full"
+            onClick={() => {
+              enterGuestMode();
+              router.push('/home');
+            }}
+          >
+            Continuar como visitante
           </Button>
         </form>
 

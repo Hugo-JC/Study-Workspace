@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { BookOpen, FileText, Layers } from 'lucide-react';
+import { BookOpen, FileText, Layers, StickyNote } from 'lucide-react';
 import { NotebookIconBadge } from '@/components/shared/MascotLogo';
 import { Button } from '@/components/ui/button';
 import {
@@ -28,15 +28,14 @@ import {
   NOTEBOOK_LUCIDE_ICONS,
   PAGE_EMOJI_ICONS,
 } from '@/lib/customization/presets';
-import { useUIStore } from '@/stores/ui-store';
+import { useUIStore, type QuickCreateTab } from '@/stores/ui-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
-
-type CreateTab = 'notebook' | 'page' | 'deck';
 
 export function QuickCreateModal() {
   const router = useRouter();
   const open = useUIStore((s) => s.quickCreateOpen);
   const setOpen = useUIStore((s) => s.setQuickCreateOpen);
+  const tab = useUIStore((s) => s.quickCreateTab);
   const activeNotebookId = useUIStore((s) => s.activeNotebookId);
 
   const allNotebooks = useWorkspaceStore((s) => s.data.notebooks);
@@ -45,10 +44,10 @@ export function QuickCreateModal() {
     [allNotebooks]
   );
   const createNotebook = useWorkspaceStore((s) => s.createNotebook);
+  const createQuickNote = useWorkspaceStore((s) => s.createQuickNote);
   const createPage = useWorkspaceStore((s) => s.createPage);
   const createDeck = useWorkspaceStore((s) => s.createDeck);
 
-  const [tab, setTab] = useState<CreateTab>('notebook');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [color, setColor] = useState('#2DD4BF');
@@ -83,6 +82,18 @@ export function QuickCreateModal() {
       return;
     }
 
+    if (tab === 'note') {
+      const note = createQuickNote({
+        title,
+        initialText: description,
+      });
+      setTitle('');
+      setDescription('');
+      setOpen(false);
+      router.push(`/notes?id=${note.id}`);
+      return;
+    }
+
     if (tab === 'page') {
       if (!effectiveNotebookId) {
         setError('Cria primeiro um caderno para guardar esta página.');
@@ -110,26 +121,30 @@ export function QuickCreateModal() {
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(nextOpen) => setOpen(nextOpen)}>
       <DialogContent className="max-h-[88dvh] overflow-y-auto p-4 sm:max-w-md sm:p-6">
         <DialogHeader>
           <DialogTitle>Criar no workspace</DialogTitle>
           <DialogDescription>
-            Adiciona um caderno personalizado, página de notas ou deck de flashcards.
+            Adiciona um caderno, nota rápida de página única, página ou deck de flashcards.
           </DialogDescription>
         </DialogHeader>
 
         <Tabs
           value={tab}
           onValueChange={(val) => {
-            setTab(val as CreateTab);
+            setOpen(true, val as QuickCreateTab);
             setError('');
           }}
         >
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="notebook">
               <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Caderno</span>
+            </TabsTrigger>
+            <TabsTrigger value="note">
+              <StickyNote className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Nota</span>
             </TabsTrigger>
             <TabsTrigger value="page">
               <FileText className="h-3.5 w-3.5" aria-hidden="true" />
@@ -159,9 +174,11 @@ export function QuickCreateModal() {
               placeholder={
                 tab === 'notebook'
                   ? 'Ex.: Arquitetura de Computadores'
-                  : tab === 'page'
-                    ? 'Ex.: Pipeline de Instruções'
-                    : 'Ex.: Revisão de Protocolos'
+                  : tab === 'note'
+                    ? 'Ex.: Ideias para o resumo'
+                    : tab === 'page'
+                      ? 'Ex.: Pipeline de Instruções'
+                      : 'Ex.: Revisão de Protocolos'
               }
             />
           </div>
@@ -192,20 +209,20 @@ export function QuickCreateModal() {
             </div>
           )}
 
-          {(tab === 'notebook' || tab === 'deck') && (
+          {(tab === 'notebook' || tab === 'deck' || tab === 'note') && (
             <div className="space-y-1.5">
               <label
                 htmlFor="quick-create-desc"
                 className="block text-xs font-medium text-muted-foreground"
               >
-                Descrição opcional
+                {tab === 'note' ? 'Texto inicial opcional' : 'Descrição opcional'}
               </label>
               <Input
                 id="quick-create-desc"
                 type="text"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Breve resumo do conteúdo..."
+                placeholder={tab === 'note' ? 'Escreve uma ideia rápida...' : 'Breve resumo do conteúdo...'}
               />
             </div>
           )}

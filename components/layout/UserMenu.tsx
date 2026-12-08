@@ -11,6 +11,7 @@ import { accountKey, useIdentity } from '@/hooks/use-account';
 import { createClient } from '@/lib/supabase/client';
 import { sharedProjectsKey } from '@/lib/projects/client';
 import { cn } from '@/lib/utils';
+import { useUIStore } from '@/stores/ui-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 import type { ThemePreference } from '@/types/workspace';
 
@@ -20,11 +21,14 @@ export function UserMenu({ collapsed, onNavigate }: { collapsed: boolean; onNavi
   const { account, name, email, isLoading } = useIdentity();
   const theme = useWorkspaceStore((s) => s.data.settings.theme);
   const setTheme = useWorkspaceStore((s) => s.setTheme);
+  const exitGuestMode = useUIStore((s) => s.exitGuestMode);
 
   async function signOut() {
+    exitGuestMode();
     const client = createClient();
-    if (!client) return;
-    await client.auth.signOut();
+    if (client) {
+      await client.auth.signOut();
+    }
     await mutate(accountKey, null, { revalidate: false });
     await mutate(sharedProjectsKey, undefined, { revalidate: false });
     toast('Sessão terminada');
@@ -53,7 +57,7 @@ export function UserMenu({ collapsed, onNavigate }: { collapsed: boolean; onNavi
               ) : (
                 <>
                   <span className="block truncate text-[13px] font-semibold text-foreground">{name}</span>
-                  <span className="block truncate text-[11px] text-muted-foreground">{email || (account ? '' : 'Modo local')}</span>
+                  <span className="block truncate text-[11px] text-muted-foreground">{email || (account ? '' : 'Modo visitante')}</span>
                 </>
               )}
             </span>
@@ -67,7 +71,7 @@ export function UserMenu({ collapsed, onNavigate }: { collapsed: boolean; onNavi
             <UserAvatar name={name} seed={email || name} size="md" className="ring-0" />
             <span className="min-w-0">
               <span className="block truncate text-[13px] font-semibold text-foreground">{name}</span>
-              <span className="block truncate text-[11px] font-normal text-muted-foreground">{email || 'Sem conta ligada'}</span>
+              <span className="block truncate text-[11px] font-normal text-muted-foreground">{email || 'Visitante (modo local)'}</span>
             </span>
           </DropdownMenuLabel>
         </DropdownMenuGroup>

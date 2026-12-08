@@ -1,4 +1,5 @@
 import { tiptapJsonToMarkdown } from '@/lib/documents/chunking';
+import { serializeSharedProjectPages } from '@/lib/projects/pages';
 import type { Flashcard, FlashcardDeck, Notebook, Page } from '@/types/workspace';
 
 export interface MarkdownTask { line: number; text: string; done: boolean; }
@@ -40,6 +41,16 @@ export function wordCount(markdown: string) {
 
 export function notebookToMarkdown(notebook: Notebook, pages: Page[]) {
   const notebookPages = pages.filter((page) => page.notebook_id === notebook.id).sort((a, b) => a.sort_order - b.sort_order);
+  if (notebookPages.length > 1) {
+    return serializeSharedProjectPages(
+      notebookPages.map((page, index) => ({
+        id: `pg-${index + 1}`,
+        title: page.title,
+        icon: page.icon && page.icon.length <= 4 ? page.icon : '📄',
+        content: stripLeadingTitle(tiptapJsonToMarkdown(page.content_json), page.title),
+      }))
+    );
+  }
   return [notebook.description, ...notebookPages.map((page) => `## ${page.title}\n\n${stripLeadingTitle(tiptapJsonToMarkdown(page.content_json), page.title)}`)].filter(Boolean).join('\n\n');
 }
 

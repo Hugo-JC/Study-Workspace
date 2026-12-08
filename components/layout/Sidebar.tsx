@@ -23,6 +23,7 @@ import {
   Share2,
   Sparkles,
   Star,
+  StickyNote,
   Trash2,
   Users,
 } from 'lucide-react';
@@ -83,6 +84,7 @@ import type { Notebook, Page } from '@/types/workspace';
 const PRIMARY_LINKS = [
   { href: '/home', label: 'Início', Icon: Home },
   { href: '/notebooks', label: 'Cadernos', Icon: BookOpen },
+  { href: '/notes', label: 'Notas', Icon: StickyNote },
   { href: '/projects', label: 'Projetos partilhados', Icon: Users },
   { href: '/library', label: 'Biblioteca', Icon: FolderOpen },
   { href: '/assistant', label: 'Assistente', Icon: Sparkles },
