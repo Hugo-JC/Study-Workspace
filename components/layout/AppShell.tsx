@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { MascotLogo } from '@/components/shared/MascotLogo';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { AssistantPanel } from '@/features/assistant/AssistantPanel';
+import { VoiceDictationHUD } from '@/features/editor/VoiceDictationHUD';
 import { useAccount } from '@/hooks/use-account';
 import { SharedRealtime } from '@/hooks/use-shared-projects';
 import { useUIStore } from '@/stores/ui-store';
@@ -116,6 +117,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <MobileBottomNav />
       <CommandPalette />
       <QuickCreateModal />
+      <VoiceDictationHUD />
     </div>
   );
 }

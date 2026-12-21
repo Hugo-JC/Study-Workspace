@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertTriangle,
@@ -9,33 +9,46 @@ import {
   Download,
   FileDown,
   Gauge,
+  KeyRound,
+  Mic,
   Shield,
   Trash2,
+  Upload,
 } from 'lucide-react';
+import { useSWRConfig } from 'swr';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
-import { useAccount } from '@/hooks/use-account';
-import { createClient } from '@/lib/supabase/client';
-import { isSupabaseConfigured } from '@/lib/supabase/config';
-import { useWorkspaceStore } from '@/stores/workspace-store';
-import type { ContextMode, ThemePreference } from '@/types/workspace';
 import { OptionSelect } from '@/components/ui/option-select';
+import { accountKey, useAccount, vaultAuthRequest } from '@/hooks/use-account';
+import { useWorkspaceStore } from '@/stores/workspace-store';
+import type { ContextMode, DictationLang, ThemePreference } from '@/types/workspace';
 
 export default function SettingsPage() {
+  const { mutate } = useSWRConfig();
   const data = useWorkspaceStore((s) => s.data);
   const updateProfile = useWorkspaceStore((s) => s.updateProfile);
   const updateSettings = useWorkspaceStore((s) => s.updateSettings);
   const exportAllJson = useWorkspaceStore((s) => s.exportAllJson);
+  const importBackupJson = useWorkspaceStore((s) => s.importBackupJson);
   const exportAllNotesMarkdown = useWorkspaceStore((s) => s.exportAllNotesMarkdown);
   const resetWorkspace = useWorkspaceStore((s) => s.resetWorkspace);
 
   const { data: account } = useAccount();
   const [profileError, setProfileError] = useState('');
   const [draftName, setDraftName] = useState<string | null>(null);
-  const nameInput = draftName ?? (account?.user_metadata?.display_name || data.profile.display_name);
+  const nameInput = draftName ?? (account?.name || data.profile.display_name);
   const [savedBanner, setSavedBanner] = useState(false);
+
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [passwordStatus, setPasswordStatus] = useState<{ ok?: string; error?: string }>({});
+  const [passwordBusy, setPasswordBusy] = useState(false);
+
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
   const [health, setHealth] = useState<{
     geminiConfigured?: boolean;
     aiModel?: string;
@@ -46,7 +59,7 @@ export default function SettingsPage() {
       exceeded: boolean;
       date: string;
     };
-    supabaseConfigured?: boolean;
+    vaultEnabled?: boolean;
   } | null>(null);
 
   const loadHealth = useCallback(() => {
@@ -80,17 +93,49 @@ export default function SettingsPage() {
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     const name = nameInput.trim();
-    if (!name) { setProfileError('Introduz um nome de exibição.'); return; }
+    if (name.length < 2) {
+      setProfileError('Introduz um nome com pelo menos 2 caracteres.');
+      return;
+    }
     setProfileError('');
     if (account) {
-      const client = createClient();
-      const { error } = await client!.auth.updateUser({ data: { display_name: name } });
-      if (error) { setProfileError('Não foi possível atualizar o perfil. Tenta novamente.'); return; }
+      const res = await vaultAuthRequest({ action: 'rename', name });
+      if (!res.ok) {
+        setProfileError(res.error);
+        return;
+      }
+      await mutate(accountKey, (prev: { user: unknown; workspace: unknown } | undefined) => ({
+        user: res.data.user,
+        workspace: prev?.workspace ?? null,
+      }), { revalidate: false });
     }
     updateProfile(name);
     setDraftName(null);
     setSavedBanner(true);
     setTimeout(() => setSavedBanner(false), 1800);
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordStatus({});
+    if (newPassword.length < 4) {
+      setPasswordStatus({ error: 'A nova palavra-passe deve ter pelo menos 4 caracteres.' });
+      return;
+    }
+    setPasswordBusy(true);
+    const res = await vaultAuthRequest({
+      action: 'change-password',
+      currentPassword,
+      newPassword,
+    });
+    setPasswordBusy(false);
+    if (!res.ok) {
+      setPasswordStatus({ error: res.error });
+      return;
+    }
+    setCurrentPassword('');
+    setNewPassword('');
+    setPasswordStatus({ ok: 'Palavra-passe atualizada com sucesso.' });
   };
 
   const triggerDownload = (content: string, filename: string, mime: string) => {
@@ -103,6 +148,25 @@ export default function SettingsPage() {
     URL.revokeObjectURL(url);
   };
 
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (file.size > 15 * 1024 * 1024) {
+      toast.error('Ficheiro demasiado grande (máximo 15 MB).');
+      return;
+    }
+    const text = await file.text();
+    const res = importBackupJson(text);
+    if (!res.ok) {
+      toast.error(res.error);
+      return;
+    }
+    toast.success('Backup importado!', {
+      description: `${res.counts.notebooks} cadernos, ${res.counts.pages} páginas e ${res.counts.notes} notas restaurados.`,
+    });
+  };
+
   return (
     <div className="mx-auto max-w-3xl space-y-6 pb-10 sm:space-y-7">
       <div className="space-y-1">
@@ -110,22 +174,29 @@ export default function SettingsPage() {
           Definições
         </h1>
         <p className="text-sm text-muted-foreground">
-          Gere o teu perfil, tema, preferências do assistente, exportação e privacidade.
+          Gere o teu perfil local, ditado por voz, tema, backups e privacidade — sem depender do Supabase.
         </p>
       </div>
 
       {/* Profile */}
       <section className="surface-card rounded-2xl p-5 sm:p-6 space-y-4">
-        <h2 className="font-heading text-sm font-semibold text-foreground">
-          Perfil
-        </h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-heading text-sm font-semibold text-foreground">
+            Perfil local
+          </h2>
+          {account && (
+            <span className="text-xs text-muted-foreground">
+              @{account.username}
+            </span>
+          )}
+        </div>
         <form onSubmit={handleSaveProfile} className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="flex-1 space-y-1.5 sm:min-w-[220px]">
             <label
               htmlFor="settings-name"
               className="block text-xs font-medium text-muted-foreground"
             >
-              Nome de exibição
+              Nome do perfil
             </label>
             <Input
               id="settings-name"
@@ -141,6 +212,83 @@ export default function SettingsPage() {
           </Button>
         </form>
         {profileError && <p role="alert" className="text-sm text-danger">{profileError}</p>}
+
+        {account ? (
+          <form onSubmit={handleChangePassword} className="space-y-3 border-t border-border/50 pt-4">
+            <p className="flex items-center gap-1.5 text-xs font-medium text-foreground">
+              <KeyRound className="h-3.5 w-3.5 text-accent-teal" aria-hidden="true" />
+              <span>Alterar palavra-passe do perfil</span>
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Input
+                type="password"
+                autoComplete="current-password"
+                placeholder="Palavra-passe atual"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+              />
+              <Input
+                type="password"
+                autoComplete="new-password"
+                placeholder="Nova palavra-passe (mín. 4)"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+              />
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs">
+                {passwordStatus.error && <span className="text-danger">{passwordStatus.error}</span>}
+                {passwordStatus.ok && <span className="text-success">{passwordStatus.ok}</span>}
+              </span>
+              <Button type="submit" size="sm" variant="outline" disabled={passwordBusy || !currentPassword || !newPassword}>
+                Atualizar palavra-passe
+              </Button>
+            </div>
+          </form>
+        ) : (
+          <p className="text-xs text-muted-foreground">
+            Estás em modo visitante.{' '}
+            <Link href="/register" className="font-medium text-accent-teal hover:underline">
+              Cria um perfil com nome e palavra-passe
+            </Link>{' '}
+            para aceder às tuas notas até em modo anónimo.
+          </p>
+        )}
+      </section>
+
+      {/* Voice Dictation Settings */}
+      <section className="surface-card rounded-2xl p-5 sm:p-6 space-y-4">
+        <div className="flex items-center gap-2 font-heading text-sm font-semibold text-foreground">
+          <Mic className="h-4 w-4 text-accent-teal" aria-hidden="true" />
+          <span>Ditado por voz (<kbd className="font-mono text-xs">Ctrl+U</kbd>)</span>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <label htmlFor="settings-dictation-lang" className="block text-xs font-medium text-muted-foreground">
+              Idioma de reconhecimento
+            </label>
+            <OptionSelect
+              id="settings-dictation-lang"
+              value={data.settings.dictationLang ?? 'pt-PT'}
+              onChange={(e) => updateSettings({ dictationLang: e.target.value as DictationLang })}
+              className="h-11 w-full text-sm sm:h-10"
+            >
+              <option value="pt-PT">Português (Portugal)</option>
+              <option value="pt-BR">Português (Brasil)</option>
+              <option value="en-US">English (US)</option>
+            </OptionSelect>
+          </div>
+          <label className="flex cursor-pointer items-center gap-3 self-end pb-1.5 text-xs text-foreground">
+            <Switch
+              checked={data.settings.dictationAutoCorrect !== false}
+              onCheckedChange={(checked) => updateSettings({ dictationAutoCorrect: checked })}
+            />
+            <span>Ativar auto-correção de pontuação, capitalização e erros comuns</span>
+          </label>
+        </div>
+        <p className="text-[11px] text-muted-foreground">
+          Usa a Web Speech API gratuita do navegador — zero chaves de API e sem custos. Podes dizer comandos como &ldquo;ponto final&rdquo;, &ldquo;vírgula&rdquo;, &ldquo;ponto de interrogação&rdquo; e &ldquo;nova linha&rdquo;.
+        </p>
       </section>
 
       {/* Appearance & Language */}
@@ -300,7 +448,7 @@ export default function SettingsPage() {
             >
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>
-                Limite diário de pedidos de IA atingido ({aiQuota.used}/{aiQuota.limit}). O limite renova automaticamente no dia seguinte (UTC). Podes continuar a usar cadernos, notas, biblioteca e flashcards normalmente.
+                Limite diário de pedidos de IA atingido ({aiQuota.used}/{aiQuota.limit}). O limite renova automaticamente no dia seguinte (UTC).
               </span>
             </div>
           ) : (
@@ -313,14 +461,23 @@ export default function SettingsPage() {
         </div>
       </section>
 
-      {/* Export & Data Ownership */}
+      {/* Export / Import & Data Ownership */}
       <section className="surface-card rounded-2xl p-5 sm:p-6 space-y-4">
         <h2 className="font-heading text-sm font-semibold text-foreground">
-          Exportar e gerir dados
+          Exportar, importar e gerir dados
         </h2>
         <p className="text-xs text-muted-foreground">
-          As tuas notas e revisões pertencem-te. Podes exportar tudo a qualquer momento.
+          As tuas notas e revisões pertencem-te. Exporta ou importa um backup em JSON a qualquer momento.
         </p>
+
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".json,application/json"
+          onChange={(e) => void handleImportFile(e)}
+          className="hidden"
+          aria-label="Selecionar ficheiro de backup JSON"
+        />
 
         <div className="grid grid-cols-1 gap-2.5 sm:flex sm:flex-wrap">
           <Button
@@ -357,6 +514,16 @@ export default function SettingsPage() {
 
           <Button
             type="button"
+            variant="outline"
+            className="h-11 w-full sm:h-10 sm:w-auto"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <Upload className="h-4 w-4 text-accent-teal" />
+            <span>Importar backup (.json)</span>
+          </Button>
+
+          <Button
+            type="button"
             variant="destructive"
             className="h-11 w-full sm:h-10 sm:w-auto"
             onClick={() => setConfirmResetOpen(true)}
@@ -369,7 +536,7 @@ export default function SettingsPage() {
         {confirmResetOpen && (
           <div className="rounded-xl bg-danger/10 p-4 space-y-3">
             <p className="text-xs font-medium text-danger">
-              Tens a certeza? Esta ação apaga as tuas alterações locais e repõe o workspace inicial.
+              Tens a certeza? Esta ação apaga as tuas alterações locais e repõe o workspace vazio.
             </p>
             <div className="flex gap-2">
               <Button
@@ -411,9 +578,9 @@ export default function SettingsPage() {
             <div>
               <p className="font-medium text-foreground">Armazenamento</p>
               <p>
-                {isSupabaseConfigured()
-                  ? 'Supabase Cloud configurado'
-                  : 'Modo Local persistente (browser)'}
+                {account
+                  ? 'LocalStorage + Cofre local sincronizado'
+                  : 'Apenas neste browser (modo visitante)'}
               </p>
             </div>
           </div>
@@ -433,15 +600,7 @@ export default function SettingsPage() {
         </div>
 
         <p className="leading-relaxed">
-          Conta &amp; Autenticação:{' '}
-          <Link href="/login" className="text-accent-teal hover:underline">
-            Abrir ecrã de login Supabase
-          </Link>
-          .
-        </p>
-
-        <p className="leading-relaxed">
-          Atribuição open source: construído com Next.js, TipTap, TS-FSRS, Lucide Icons, Recharts, Supabase SSR e Shadcn UI. Consulta{' '}
+          Atribuição open source: construído com Next.js, TipTap, TS-FSRS, Lucide Icons, Recharts e Shadcn UI. Sem Supabase. Consulta{' '}
           <code className="font-mono">THIRD_PARTY_NOTICES.md</code> para licenças completas.
         </p>
       </section>

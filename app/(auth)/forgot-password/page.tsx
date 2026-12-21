@@ -1,87 +1,43 @@
-'use client';
-
-import { useState } from 'react';
 import Link from 'next/link';
-import { BookOpen } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { createClient } from '@/lib/supabase/client';
-import { isSupabaseConfigured } from '@/lib/supabase/config';
+import { ArrowLeft, Shield } from 'lucide-react';
+import { MascotLogo } from '@/components/shared/MascotLogo';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 export default function ForgotPasswordPage() {
-  const [email, setEmail] = useState('');
-  const [sent, setSent] = useState(false);
-  const [error, setError] = useState('');
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    if (!isSupabaseConfigured()) {
-      setError('Configura o Supabase para usar recuperação por email.');
-      return;
-    }
-    const client = createClient();
-    if (!client) return;
-    const { error: resetErr } = await client.auth.resetPasswordForEmail(email);
-    if (resetErr) {
-      setError('Não foi possível enviar o email de recuperação. Tenta novamente em instantes.');
-      return;
-    }
-    setSent(true);
-  };
-
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="surface-card w-full max-w-sm rounded-2xl p-7 space-y-5">
-        <div className="space-y-1.5">
+    <div className="flex min-h-dvh items-center justify-center bg-background px-4 py-10">
+      <div className="surface-card w-full max-w-sm rounded-3xl p-7 space-y-5">
+        <div className="space-y-2">
           <div className="flex items-center gap-2.5 font-heading text-sm font-semibold text-foreground">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent-teal/15 text-accent-teal">
-              <BookOpen className="h-4 w-4" aria-hidden="true" />
-            </span>
+            <MascotLogo size={26} mood="idle" />
             <span>Study Workspace</span>
           </div>
           <h1 className="pt-1 font-heading text-2xl font-bold tracking-tight text-foreground">
-            Recuperar palavra-passe
+            Sobre a palavra-passe local
           </h1>
         </div>
 
-        {sent ? (
-          <p className="text-xs text-success">
-            Se existir uma conta associada a esse email, enviámos instruções de recuperação.
+        <div className="rounded-xl bg-surface-elevated/80 p-4 text-xs leading-relaxed text-muted-foreground space-y-2">
+          <div className="flex items-center gap-2 font-medium text-foreground">
+            <Shield className="h-4 w-4 text-accent-teal" aria-hidden="true" />
+            <span>Privacidade sem nuvem externa</span>
+          </div>
+          <p>
+            Como o Study Workspace não usa Supabase nem emails, a tua palavra-passe é protegida localmente com hash seguro (scrypt) e nunca é enviada para serviços externos.
           </p>
-        ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-1.5">
-              <label
-                htmlFor="forgot-email"
-                className="block text-xs font-medium text-muted-foreground"
-              >
-                Email da conta
-              </label>
-              <Input
-                id="forgot-email"
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </div>
-            {error && (
-              <p className="text-xs font-medium text-danger" role="alert">
-                {error}
-              </p>
-            )}
-            <Button type="submit" className="w-full">
-              Enviar link de recuperação
-            </Button>
-          </form>
-        )}
+          <p>
+            Podes alterar a palavra-passe a qualquer momento dentro de <strong>Definições</strong> quando estiveres com sessão iniciada, ou exportar os teus dados em <strong>.json</strong>.
+          </p>
+        </div>
 
-        <p className="text-center text-xs text-muted-foreground">
-          <Link href="/login" className="text-accent-teal hover:underline">
-            Voltar ao login
-          </Link>
-        </p>
+        <Link
+          href="/login"
+          className={cn(buttonVariants({ variant: 'default' }), 'w-full justify-center gap-2')}
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          <span>Voltar para entrar</span>
+        </Link>
       </div>
     </div>
   );

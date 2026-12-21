@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { toast } from 'sonner';
+import { isNotebookLockedForSession } from '@/components/notebooks/NotebookLockDialogs';
 import { FormattedDate, useIsClient } from '@/components/shared/FormattedDate';
 import { MascotLogo, NotebookIconBadge } from '@/components/shared/MascotLogo';
 import { LearningStatusLabel } from '@/components/shared/StatusHelpers';
@@ -47,6 +48,7 @@ export default function HomePage() {
   const setQuickCreateOpen = useUIStore((s) => s.setQuickCreateOpen);
   const setAiDrawerOpen = useUIStore((s) => s.setAiDrawerOpen);
   const setActiveContext = useUIStore((s) => s.setActiveContext);
+  const unlockedNotebookIds = useUIStore((s) => s.unlockedNotebookIds);
 
   const [aiQuestion, setAiQuestion] = useState('');
   const [aiMode, setAiMode] = useState<ContextMode>('notebook');
@@ -90,15 +92,23 @@ export default function HomePage() {
     data.quizzes.length === 0;
 
   const continuePage = useMemo(() => {
+    const isUnlocked = (notebookId: string) => {
+      const nb = data.notebooks.find((n) => n.id === notebookId);
+      return !isNotebookLockedForSession(nb, unlockedNotebookIds);
+    };
     if (data.lastVisitedPageId) {
-      const found = data.pages.find((p) => p.id === data.lastVisitedPageId);
+      const found = data.pages.find(
+        (p) => p.id === data.lastVisitedPageId && isUnlocked(p.notebook_id)
+      );
       if (found) return found;
     }
-    return [...data.pages].sort(
-      (a, b) =>
-        new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()
-    )[0];
-  }, [data.pages, data.lastVisitedPageId]);
+    return [...data.pages]
+      .filter((p) => isUnlocked(p.notebook_id))
+      .sort(
+        (a, b) =>
+          new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()
+      )[0];
+  }, [data.pages, data.notebooks, data.lastVisitedPageId, unlockedNotebookIds]);
 
   const continueNotebook = continuePage
     ? data.notebooks.find((n) => n.id === continuePage.notebook_id)

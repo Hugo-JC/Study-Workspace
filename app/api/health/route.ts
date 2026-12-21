@@ -5,7 +5,6 @@ import {
   getDailyQuotaStatus,
   isGeminiConfigured,
 } from '@/lib/ai/gemini';
-import { isSupabaseConfigured } from '@/lib/supabase/config';
 
 export async function GET(req: NextRequest) {
   const clientKey = getClientQuotaKey(req.headers);
@@ -14,7 +13,7 @@ export async function GET(req: NextRequest) {
     geminiConfigured: isGeminiConfigured(),
     aiModel: DEFAULT_TEXT_MODEL,
     aiQuota: getDailyQuotaStatus(clientKey),
-    supabaseConfigured: isSupabaseConfigured(),
+    vaultEnabled: true,
     nodeVersion: process.version,
     timestamp: new Date().toISOString(),
   });

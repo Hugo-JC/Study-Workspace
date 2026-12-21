@@ -1,18 +1,17 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import useSWR from 'swr';
 import { toast } from 'sonner';
-import { createClient } from '@/lib/supabase/client';
 import { fetchSharedProjects, sharedProjectsKey, type SharedData, type SharedProject } from '@/lib/projects/client';
 import { useAccount } from '@/hooks/use-account';
 
-/** Shared projects + invitations, deduplicated across every component that uses them. */
+/** Shared projects + invitations backed by the local Vault (no Supabase needed). */
 export function useSharedProjects() {
   const { data: account } = useAccount();
   return useSWR<SharedData>(account ? sharedProjectsKey : null, fetchSharedProjects, {
-    refreshInterval: 20000,
+    refreshInterval: 15000,
     revalidateOnFocus: true,
     keepPreviousData: true,
     dedupingInterval: 2000,
@@ -67,31 +66,14 @@ export function hasUnseenChanges(project: SharedProject, seen: Record<string, nu
 }
 
 /**
- * Mounted once in the app shell: listens to Supabase Realtime (with polling as a
- * fallback) and shows a tip whenever someone else changes a shared item.
+ * Mounted once in the app shell: polls local Vault shared items and notifies
+ * when another local profile updates a shared project or sends an invitation.
  */
 export function SharedRealtime() {
   const router = useRouter();
-  const { data, mutate } = useSharedProjects();
+  const { data } = useSharedProjects();
   const previous = useRef<Map<string, number> | null>(null);
   const previousInvites = useRef<Set<string> | null>(null);
-  const userId = data?.userId;
-
-  const refresh = useCallback(() => { void mutate(); }, [mutate]);
-
-  useEffect(() => {
-    if (!userId) return;
-    const client = createClient();
-    if (!client) return;
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    const debounced = () => { if (timer) clearTimeout(timer); timer = setTimeout(refresh, 400); };
-    const channel = client
-      .channel('shared-projects-live')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'shared_projects' }, debounced)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'shared_project_comments' }, debounced)
-      .subscribe();
-    return () => { if (timer) clearTimeout(timer); void client.removeChannel(channel); };
-  }, [userId, refresh]);
 
   useEffect(() => {
     if (!data) return;

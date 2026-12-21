@@ -11,6 +11,7 @@ import {
   Sparkles,
   StickyNote,
 } from 'lucide-react';
+import { isNotebookLockedForSession } from '@/components/notebooks/NotebookLockDialogs';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { useUIStore } from '@/stores/ui-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
@@ -27,6 +28,7 @@ export function CommandPalette() {
   const router = useRouter();
   const open = useUIStore((s) => s.commandPaletteOpen);
   const setOpen = useUIStore((s) => s.setCommandPaletteOpen);
+  const unlockedNotebookIds = useUIStore((s) => s.unlockedNotebookIds);
   const data = useWorkspaceStore((s) => s.data);
 
   const [query, setQuery] = useState('');
@@ -58,7 +60,7 @@ export function CommandPalette() {
             id: n.id,
             kind: 'notebook',
             title: n.title,
-            subtitle: 'Caderno',
+            subtitle: isNotebookLockedForSession(n, unlockedNotebookIds) ? 'Caderno trancado' : 'Caderno',
             href: `/notebooks/${n.id}`,
           });
         }
@@ -82,6 +84,7 @@ export function CommandPalette() {
 
     data.pages.forEach((p) => {
       const nb = data.notebooks.find((n) => n.id === p.notebook_id);
+      if (isNotebookLockedForSession(nb, unlockedNotebookIds)) return;
       const matchesTag = p.tags.some((t) => t.toLowerCase().includes(q));
       if (
         !q ||
@@ -135,7 +138,7 @@ export function CommandPalette() {
     }
 
     return items.slice(0, 12);
-  }, [data, query]);
+  }, [data, query, unlockedNotebookIds]);
 
   const navigate = (href: string) => {
     setOpen(false);

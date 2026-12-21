@@ -11,20 +11,32 @@ import {
   FilePlus,
   FileText,
   GraduationCap,
+  History,
   Image as ImageIcon,
   Layers,
   ListTree,
   Loader2,
+  Maximize2,
+  Mic,
+  Minimize2,
+  RotateCcw,
   SlidersHorizontal,
   Smile,
   Sparkles,
   Star,
+  StickyNote,
   Tag,
   X,
 } from 'lucide-react';
+import { toast } from 'sonner';
+import {
+  isNotebookLockedForSession,
+  UnlockNotebookScreen,
+} from '@/components/notebooks/NotebookLockDialogs';
 import { Button } from '@/components/ui/button';
 import { DocumentOutlineMinimap } from '@/features/editor/DocumentOutlineMinimap';
 import { PageEditor } from '@/features/editor/PageEditor';
+import { PageNotesDock } from '@/features/editor/PageNotesDock';
 import {
   computeDocumentStats,
   COVER_PRESETS,
@@ -57,6 +69,7 @@ export default function PageDetailRoute({
   const hydrated = useWorkspaceStore((s) => s.hydrated);
   const setLastVisitedPage = useWorkspaceStore((s) => s.setLastVisitedPage);
   const savePageContent = useWorkspaceStore((s) => s.savePageContent);
+  const restorePageSnapshot = useWorkspaceStore((s) => s.restorePageSnapshot);
   const updatePageMeta = useWorkspaceStore((s) => s.updatePageMeta);
   const createPage = useWorkspaceStore((s) => s.createPage);
   const createDeck = useWorkspaceStore((s) => s.createDeck);
@@ -65,6 +78,9 @@ export default function PageDetailRoute({
 
   const setActiveContext = useUIStore((s) => s.setActiveContext);
   const setAiDrawerOpen = useUIStore((s) => s.setAiDrawerOpen);
+  const unlockedNotebookIds = useUIStore((s) => s.unlockedNotebookIds);
+  const toggleVoiceDictation = useUIStore((s) => s.toggleVoiceDictation);
+  const voiceDictationOpen = useUIStore((s) => s.voiceDictationOpen);
 
   const page = data.pages.find((p) => p.id === pageId);
   const notebook = page
@@ -95,6 +111,10 @@ export default function PageDetailRoute({
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
   const [coverPickerOpen, setCoverPickerOpen] = useState(false);
   const [stylePopoverOpen, setStylePopoverOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [notesDockOpen, setNotesDockOpen] = useState(false);
+  const [focusMode, setFocusMode] = useState(false);
+  const [restoreNonce, setRestoreNonce] = useState(0);
   const [mobileOutlineOpen, setMobileOutlineOpen] = useState(false);
 
   // Live outline & document stats
@@ -141,6 +161,13 @@ export default function PageDetailRoute({
       </div>
     );
   }
+
+  if (notebook && isNotebookLockedForSession(notebook, unlockedNotebookIds)) {
+    return <UnlockNotebookScreen notebook={notebook} />;
+  }
+
+  const pageNotesCount = (data.quickNotes ?? []).filter((n) => n.linked_page_id === page.id).length;
+  const snapshots = page.history ?? [];
 
   const coverGradient = getCoverGradient(page.cover);
   const fontStyle: PageFontStyle = page.font_style ?? 'sans';
@@ -271,10 +298,11 @@ export default function PageDetailRoute({
         </div>
       )}
 
-      <div
-        ref={editorWrapRef}
-        className={`mx-auto ${containerMaxWidth} space-y-6 transition-[max-width] duration-200`}
-      >
+      <div className="mx-auto flex max-w-[1360px] items-start justify-center">
+        <div
+          ref={editorWrapRef}
+          className={`min-w-0 flex-1 ${containerMaxWidth} space-y-6 transition-[max-width] duration-200`}
+        >
         {/* Top Action & Save Status Row */}
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="min-w-0 max-w-[55%] sm:max-w-none">
@@ -410,13 +438,123 @@ export default function PageDetailRoute({
 
             <Button
               type="button"
+              variant={voiceDictationOpen ? 'teal' : 'ghost'}
+              size="sm"
+              onClick={toggleVoiceDictation}
+              aria-pressed={voiceDictationOpen}
+              aria-label="Ditado por voz (Ctrl+U)"
+              title="Ditar com voz e auto-correção (Ctrl+U)"
+            >
+              <Mic className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Ditar</span>
+            </Button>
+
+            <Button
+              type="button"
+              variant={notesDockOpen ? 'teal' : 'ghost'}
+              size="sm"
+              onClick={() => setNotesDockOpen((v) => !v)}
+              aria-pressed={notesDockOpen}
+              aria-label="Abrir ou recolher bloco de notas"
+            >
+              <StickyNote className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Notas</span>
+              {pageNotesCount > 0 && (
+                <span className="text-[11px] tabular-nums opacity-80">{pageNotesCount}</span>
+              )}
+            </Button>
+
+            {/* Version History Popover */}
+            <div className="relative">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setHistoryOpen((v) => !v);
+                  setStylePopoverOpen(false);
+                }}
+                aria-label="Histórico de versões"
+              >
+                <History className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden md:inline">Histórico</span>
+              </Button>
+              {historyOpen && (
+                <div className="surface-float fixed inset-x-3 top-14 z-30 max-h-80 overflow-y-auto rounded-2xl p-3.5 space-y-2.5 text-xs sm:absolute sm:inset-x-auto sm:right-0 sm:top-10 sm:w-72">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-foreground">Versões guardadas</span>
+                    <button
+                      type="button"
+                      onClick={() => setHistoryOpen(false)}
+                      aria-label="Fechar histórico"
+                      className="text-muted-foreground hover:text-foreground"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  {snapshots.length === 0 ? (
+                    <p className="py-3 text-muted-foreground">
+                      As versões anteriores são guardadas automaticamente à medida que escreves.
+                    </p>
+                  ) : (
+                    <ul className="space-y-1.5">
+                      {snapshots.map((snap) => (
+                        <li
+                          key={snap.id}
+                          className="flex items-center justify-between gap-2 rounded-xl bg-surface-elevated/70 px-3 py-2"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate font-medium text-foreground">{snap.title}</p>
+                            <p className="text-[10px] tabular-nums text-muted-foreground">
+                              <FormattedDate date={snap.saved_at} pattern="d MMM, HH:mm" /> · {snap.word_count} pal.
+                            </p>
+                          </div>
+                          <Button
+                            type="button"
+                            size="xs"
+                            variant="outline"
+                            onClick={() => {
+                              const restored = restorePageSnapshot(page.id, snap.id);
+                              if (restored) {
+                                setTitleDraft({ pageId: page.id, value: restored.title });
+                                setRestoreNonce((n) => n + 1);
+                                setHistoryOpen(false);
+                                toast.success('Versão restaurada!');
+                              }
+                            }}
+                          >
+                            <RotateCcw className="h-3 w-3" />
+                            <span>Restaurar</span>
+                          </Button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setFocusMode((v) => !v)}
+              aria-pressed={focusMode}
+              aria-label={focusMode ? 'Sair do modo foco' : 'Modo foco'}
+              className="hidden sm:inline-flex"
+            >
+              {focusMode ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+            </Button>
+
+            <Button
+              type="button"
               variant="ghost"
               size="sm"
               onClick={handleExportMarkdown}
               aria-label="Exportar página em Markdown"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Exportar .md</span>
+              <span className="hidden lg:inline">.md</span>
             </Button>
 
             <Button
@@ -433,8 +571,7 @@ export default function PageDetailRoute({
               }}
             >
               <Sparkles className="h-3.5 w-3.5 text-accent-teal" aria-hidden="true" />
-              <span className="hidden xs:inline sm:inline">IA desta página</span>
-              <span className="sm:hidden">IA</span>
+              <span className="hidden sm:inline">IA</span>
             </Button>
           </div>
         </div>
@@ -687,7 +824,8 @@ export default function PageDetailRoute({
             </form>
           </div>
 
-          {/* Quiet Active Study Shortcuts */}
+          {/* Quiet Active Study Shortcuts (hidden in focus mode) */}
+          {!focusMode && (
           <div className="flex flex-wrap items-center gap-2 border-b border-border/70 pb-4 pt-1">
             <Button
               type="button"
@@ -735,6 +873,7 @@ export default function PageDetailRoute({
               <span>Nova subpágina</span>
             </Button>
           </div>
+          )}
 
           {studyDraftError && (
             <p className="text-xs font-medium text-danger" role="alert">
@@ -745,6 +884,7 @@ export default function PageDetailRoute({
 
         {/* TipTap Rich Editor (Selection-Only Toolbar + Slash Menu + Margin Handles) */}
         <PageEditor
+          key={`${page.id}-${restoreNonce}`}
           pageId={page.id}
           pageTitle={page.title}
           initialContent={page.content_json}
@@ -800,15 +940,25 @@ export default function PageDetailRoute({
             </ul>
           </section>
         )}
+        </div>
+
+        {/* Expandable Nearby Quick Notes Dock */}
+        <PageNotesDock
+          pageId={page.id}
+          open={notesDockOpen}
+          onOpenChange={setNotesDockOpen}
+        />
       </div>
 
       {/* Floating Right-Margin Document Outline Minimap + Mobile Bottom Sheet */}
-      <DocumentOutlineMinimap
-        headings={outlineHeadings}
-        editorContainerRef={editorWrapRef}
-        mobileOpen={mobileOutlineOpen}
-        onMobileOpenChange={setMobileOutlineOpen}
-      />
+      {!notesDockOpen && !focusMode && (
+        <DocumentOutlineMinimap
+          headings={outlineHeadings}
+          editorContainerRef={editorWrapRef}
+          mobileOpen={mobileOutlineOpen}
+          onMobileOpenChange={setMobileOutlineOpen}
+        />
+      )}
     </div>
   );
 }

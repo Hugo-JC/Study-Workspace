@@ -376,6 +376,48 @@ export function PageEditor({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  // Receive free Speech-to-Text dictated chunks (Ctrl+U / Cmd+U) directly into TipTap
+  useEffect(() => {
+    if (!editor) return;
+    const onDictationInsert = (ev: Event) => {
+      const custom = ev as CustomEvent<{ text: string; handled: boolean }>;
+      if (!custom.detail || custom.detail.handled || !custom.detail.text) return;
+      // Don't hijack if user is typing in a separate input/textarea (e.g. nearby Notes dock)
+      const active = document.activeElement;
+      if (
+        active instanceof HTMLInputElement ||
+        active instanceof HTMLTextAreaElement
+      ) {
+        return;
+      }
+      const raw = custom.detail.text;
+      const parts = raw.split(/\n+/);
+      const chain = editor.chain().focus();
+      const { from } = editor.state.selection;
+      const prevChar = from > 1 ? editor.state.doc.textBetween(from - 1, from) : '';
+      const needsSpace =
+        prevChar.length > 0 &&
+        !/[\s\n]/.test(prevChar) &&
+        !/^[,.;:!?)\n]/.test(raw);
+      if (parts.length === 1) {
+        chain.insertContent((needsSpace ? ' ' : '') + raw).run();
+      } else {
+        parts.forEach((part, idx) => {
+          if (idx === 0) {
+            if (part.trim()) chain.insertContent((needsSpace ? ' ' : '') + part.trim());
+          } else {
+            chain.splitBlock();
+            if (part.trim()) chain.insertContent(part.trim());
+          }
+        });
+        chain.run();
+      }
+      custom.detail.handled = true;
+    };
+    window.addEventListener('sw:dictation-insert', onDictationInsert);
+    return () => window.removeEventListener('sw:dictation-insert', onDictationInsert);
+  }, [editor]);
+
   const slashItems: SlashItem[] = useMemo(() => {
     if (!editor) return [];
     const items: SlashItem[] = [

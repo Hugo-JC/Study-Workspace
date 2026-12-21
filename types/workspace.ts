@@ -43,6 +43,9 @@ export interface Notebook {
   color: string;
   cover?: string | null;
   is_favorite: boolean;
+  lock_enabled?: boolean;
+  lock_hash?: string | null;
+  lock_salt?: string | null;
   archived_at: string | null;
   created_at: string;
   updated_at: string;
@@ -69,6 +72,14 @@ export interface TipTapNode {
 export type PageFontStyle = 'sans' | 'serif' | 'mono';
 export type PageReadingWidth = 'comfortable' | 'wide';
 
+export interface PageSnapshot {
+  id: string;
+  saved_at: string;
+  title: string;
+  content_json: TipTapNode;
+  word_count: number;
+}
+
 export interface Page {
   id: string;
   notebook_id: string;
@@ -86,6 +97,7 @@ export interface Page {
   is_favorite: boolean;
   sort_order: number;
   version: number;
+  history?: PageSnapshot[];
   created_at: string;
   updated_at: string;
 }
@@ -101,6 +113,7 @@ export type QuickNoteColor =
 export interface QuickNote {
   id: string;
   workspace_id: string;
+  linked_page_id?: string | null;
   title: string;
   content_json: TipTapNode;
   content_text: string;
@@ -379,12 +392,16 @@ export interface ActivityEvent {
   created_at: string;
 }
 
+export type DictationLang = 'pt-PT' | 'pt-BR' | 'en-US';
+
 export interface UserSettings {
   theme: ThemePreference;
   locale: 'pt' | 'en';
   confirmAIDrafts: boolean;
   defaultContextMode: ContextMode;
   dailyReviewGoal: number;
+  dictationLang?: DictationLang;
+  dictationAutoCorrect?: boolean;
 }
 
 export interface WorkspaceSnapshot {

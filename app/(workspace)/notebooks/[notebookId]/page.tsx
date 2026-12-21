@@ -9,10 +9,16 @@ import {
   Folder,
   FolderOpen,
   FolderPlus,
+  Lock,
   Palette,
   Sparkles,
   Trash2,
 } from 'lucide-react';
+import {
+  isNotebookLockedForSession,
+  SetNotebookLockDialog,
+  UnlockNotebookScreen,
+} from '@/components/notebooks/NotebookLockDialogs';
 import { AnimatedBackLink } from '@/components/shared/AnimatedBackLink';
 import { FormattedDate } from '@/components/shared/FormattedDate';
 import { NotebookIconBadge } from '@/components/shared/MascotLogo';
@@ -49,6 +55,8 @@ export default function NotebookDetailPage({
 
   const setActiveContext = useUIStore((s) => s.setActiveContext);
   const setAiDrawerOpen = useUIStore((s) => s.setAiDrawerOpen);
+  const unlockedNotebookIds = useUIStore((s) => s.unlockedNotebookIds);
+  const lockNotebook = useUIStore((s) => s.lockNotebook);
 
   const notebook = data.notebooks.find((n) => n.id === notebookId);
   const folders = useMemo(
@@ -79,6 +87,7 @@ export default function NotebookDetailPage({
   const [editingDesc, setEditingDesc] = useState(false);
   const [descDraft, setDescDraft] = useState('');
   const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [lockDialogOpen, setLockDialogOpen] = useState(false);
 
   if (!notebook) {
     return (
@@ -94,6 +103,10 @@ export default function NotebookDetailPage({
         </Link>
       </div>
     );
+  }
+
+  if (isNotebookLockedForSession(notebook, unlockedNotebookIds)) {
+    return <UnlockNotebookScreen notebook={notebook} />;
   }
 
   const coverGradient = getCoverGradient(notebook.cover);
@@ -303,11 +316,40 @@ export default function NotebookDetailPage({
               type="button"
               variant="outline"
               size="sm"
+              onClick={() => setLockDialogOpen(true)}
+              aria-label={notebook.lock_enabled ? 'Gerir código PIN do caderno' : 'Trancar caderno com PIN'}
+            >
+              <Lock className="h-3.5 w-3.5 text-accent-teal" aria-hidden="true" />
+              <span>{notebook.lock_enabled ? 'PIN ativo' : 'Trancar'}</span>
+            </Button>
+
+            {notebook.lock_enabled && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => lockNotebook(notebook.id)}
+              >
+                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Bloquear já</span>
+              </Button>
+            )}
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
               onClick={() => setCustomizeOpen((v) => !v)}
             >
               <Palette className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Personalizar</span>
             </Button>
+
+            <SetNotebookLockDialog
+              notebook={notebook}
+              open={lockDialogOpen}
+              onOpenChange={setLockDialogOpen}
+            />
 
             <Button
               type="button"

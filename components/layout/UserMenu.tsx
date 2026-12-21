@@ -2,13 +2,12 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ChevronsUpDown, LogIn, LogOut, Monitor, Moon, Settings, Sun, UserPlus, Users } from 'lucide-react';
+import { ChevronsUpDown, Lock, LogIn, LogOut, Monitor, Moon, Settings, Sun, UserPlus, Users } from 'lucide-react';
 import { useSWRConfig } from 'swr';
 import { toast } from 'sonner';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { UserAvatar } from '@/components/projects/UserAvatar';
-import { accountKey, useIdentity } from '@/hooks/use-account';
-import { createClient } from '@/lib/supabase/client';
+import { accountKey, useIdentity, vaultAuthRequest } from '@/hooks/use-account';
 import { sharedProjectsKey } from '@/lib/projects/client';
 import { cn } from '@/lib/utils';
 import { useUIStore } from '@/stores/ui-store';
@@ -22,14 +21,13 @@ export function UserMenu({ collapsed, onNavigate }: { collapsed: boolean; onNavi
   const theme = useWorkspaceStore((s) => s.data.settings.theme);
   const setTheme = useWorkspaceStore((s) => s.setTheme);
   const exitGuestMode = useUIStore((s) => s.exitGuestMode);
+  const unlockedNotebookIds = useUIStore((s) => s.unlockedNotebookIds);
+  const lockAllNotebooks = useUIStore((s) => s.lockAllNotebooks);
 
   async function signOut() {
     exitGuestMode();
-    const client = createClient();
-    if (client) {
-      await client.auth.signOut();
-    }
-    await mutate(accountKey, null, { revalidate: false });
+    await vaultAuthRequest({ action: 'logout' });
+    await mutate(accountKey, { user: null, workspace: null }, { revalidate: false });
     await mutate(sharedProjectsKey, undefined, { revalidate: false });
     toast('Sessão terminada');
     onNavigate?.();
@@ -39,7 +37,7 @@ export function UserMenu({ collapsed, onNavigate }: { collapsed: boolean; onNavi
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label="Menu da conta"
+        aria-label="Menu do perfil"
         className={cn(
           'flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left outline-none transition-colors hover:bg-sidebar-accent/70 focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-sidebar-accent',
           collapsed && 'justify-center px-0',
@@ -57,7 +55,7 @@ export function UserMenu({ collapsed, onNavigate }: { collapsed: boolean; onNavi
               ) : (
                 <>
                   <span className="block truncate text-[13px] font-semibold text-foreground">{name}</span>
-                  <span className="block truncate text-[11px] text-muted-foreground">{email || (account ? '' : 'Modo visitante')}</span>
+                  <span className="block truncate text-[11px] text-muted-foreground">{email || 'Modo visitante'}</span>
                 </>
               )}
             </span>
@@ -79,6 +77,16 @@ export function UserMenu({ collapsed, onNavigate }: { collapsed: boolean; onNavi
         <DropdownMenuGroup>
           <DropdownMenuItem render={<Link href="/settings" onClick={onNavigate} />}><Settings /> Definições</DropdownMenuItem>
           <DropdownMenuItem render={<Link href="/projects" onClick={onNavigate} />}><Users /> Projetos partilhados</DropdownMenuItem>
+          {unlockedNotebookIds.length > 0 && (
+            <DropdownMenuItem
+              onClick={() => {
+                lockAllNotebooks();
+                toast('Todos os cadernos protegidos foram trancados.');
+              }}
+            >
+              <Lock /> Voltar a trancar cadernos
+            </DropdownMenuItem>
+          )}
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>{theme === 'dark' ? <Moon /> : theme === 'light' ? <Sun /> : <Monitor />} Tema</DropdownMenuSubTrigger>
             <DropdownMenuSubContent className="w-40">
@@ -95,8 +103,8 @@ export function UserMenu({ collapsed, onNavigate }: { collapsed: boolean; onNavi
           <DropdownMenuItem onClick={signOut}><LogOut /> Terminar sessão</DropdownMenuItem>
         ) : (
           <DropdownMenuGroup>
-            <DropdownMenuItem render={<Link href="/login" onClick={onNavigate} />}><LogIn /> Iniciar sessão</DropdownMenuItem>
-            <DropdownMenuItem render={<Link href="/register" onClick={onNavigate} />}><UserPlus /> Criar conta</DropdownMenuItem>
+            <DropdownMenuItem render={<Link href="/login" onClick={onNavigate} />}><LogIn /> Entrar com perfil</DropdownMenuItem>
+            <DropdownMenuItem render={<Link href="/register" onClick={onNavigate} />}><UserPlus /> Criar perfil</DropdownMenuItem>
           </DropdownMenuGroup>
         )}
       </DropdownMenuContent>

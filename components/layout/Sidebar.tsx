@@ -16,6 +16,8 @@ import {
   FolderOpen,
   GraduationCap,
   Home,
+  Lock,
+  LockOpen,
   MoreHorizontal,
   Pencil,
   Plus,
@@ -28,6 +30,11 @@ import {
   Users,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import {
+  isNotebookLockedForSession,
+  SetNotebookLockDialog,
+  UnlockNotebookDialog,
+} from '@/components/notebooks/NotebookLockDialogs';
 import { MascotLogo, NotebookIconBadge } from '@/components/shared/MascotLogo';
 import { ShareNotebookDialog } from '@/components/projects/ShareNotebook';
 import {
@@ -177,12 +184,16 @@ function NavItem({
 interface SidebarNotebookRowProps {
   notebook: Notebook;
   pages: Page[];
+  isLocked: boolean;
   active: boolean;
   currentPath: string;
   expanded: boolean;
   onToggleExpand: () => void;
+  onRequestUnlock: () => void;
   onCreatePage: () => void;
   onToggleFavorite: () => void;
+  onManageLock: () => void;
+  onLockNow: () => void;
   onEdit: () => void;
   onShare: () => void;
   onArchive: () => void;
@@ -193,19 +204,23 @@ interface SidebarNotebookRowProps {
 function SidebarNotebookRow({
   notebook,
   pages,
+  isLocked,
   active,
   currentPath,
   expanded,
   onToggleExpand,
+  onRequestUnlock,
   onCreatePage,
   onToggleFavorite,
+  onManageLock,
+  onLockNow,
   onEdit,
   onShare,
   onArchive,
   onDelete,
   onNavigate,
 }: SidebarNotebookRowProps) {
-  const rootPages = pages.slice(0, 6);
+  const rootPages = isLocked ? [] : pages.slice(0, 6);
 
   return (
     <div className="space-y-0.5">
@@ -217,34 +232,68 @@ function SidebarNotebookRow({
             : 'text-muted-foreground hover:bg-sidebar-accent/55 hover:text-foreground'
         )}
       >
-        <button
-          type="button"
-          onClick={onToggleExpand}
-          aria-expanded={expanded}
-          aria-label={expanded ? `Recolher páginas de ${notebook.title}` : `Expandir páginas de ${notebook.title}`}
-          className="inline-flex h-6 w-5 shrink-0 items-center justify-center rounded-md text-muted-foreground/75 transition-colors hover:bg-surface-hover/70 hover:text-foreground"
-        >
-          <ChevronRight
-            className={cn(
-              'h-3.5 w-3.5 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]',
-              expanded && 'rotate-90 text-foreground'
-            )}
-            aria-hidden="true"
-          />
-        </button>
+        {isLocked ? (
+          <button
+            type="button"
+            onClick={onRequestUnlock}
+            aria-label={`Desbloquear ${notebook.title}`}
+            title="Caderno trancado — clica para introduzir o PIN"
+            className="inline-flex h-6 w-5 shrink-0 items-center justify-center rounded-md text-accent-teal/90 transition-colors hover:bg-surface-hover/70"
+          >
+            <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={onToggleExpand}
+            aria-expanded={expanded}
+            aria-label={expanded ? `Recolher páginas de ${notebook.title}` : `Expandir páginas de ${notebook.title}`}
+            className="inline-flex h-6 w-5 shrink-0 items-center justify-center rounded-md text-muted-foreground/75 transition-colors hover:bg-surface-hover/70 hover:text-foreground"
+          >
+            <ChevronRight
+              className={cn(
+                'h-3.5 w-3.5 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]',
+                expanded && 'rotate-90 text-foreground'
+              )}
+              aria-hidden="true"
+            />
+          </button>
+        )}
 
-        <Link
-          href={`/notebooks/${notebook.id}`}
-          onClick={onNavigate}
-          className="flex min-w-0 flex-1 items-center gap-2 py-0.5 outline-none"
-        >
-          <NotebookIconBadge
-            icon={notebook.icon}
-            color={notebook.color}
-            size="xs"
+        {isLocked ? (
+          <button
+            type="button"
+            onClick={onRequestUnlock}
+            className="flex min-w-0 flex-1 items-center gap-2 py-0.5 text-left outline-none"
+          >
+            <NotebookIconBadge
+              icon={notebook.icon}
+              color={notebook.color}
+              size="xs"
+            />
+            <span className="truncate">{notebook.title}</span>
+          </button>
+        ) : (
+          <Link
+            href={`/notebooks/${notebook.id}`}
+            onClick={onNavigate}
+            className="flex min-w-0 flex-1 items-center gap-2 py-0.5 outline-none"
+          >
+            <NotebookIconBadge
+              icon={notebook.icon}
+              color={notebook.color}
+              size="xs"
+            />
+            <span className="truncate">{notebook.title}</span>
+          </Link>
+        )}
+
+        {notebook.lock_enabled && !isLocked && (
+          <LockOpen
+            className="h-3 w-3 shrink-0 text-accent-teal/80 group-hover/nb:hidden"
+            aria-label="Desbloqueado nesta sessão"
           />
-          <span className="truncate">{notebook.title}</span>
-        </Link>
+        )}
 
         {notebook.is_favorite && (
           <Star
@@ -267,21 +316,37 @@ function SidebarNotebookRow({
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" side="right" sideOffset={8} className="w-56">
             <DropdownMenuGroup>
-              <DropdownMenuItem render={<Link href={`/notebooks/${notebook.id}`} onClick={onNavigate} />}>
-                <ExternalLink /> Abrir caderno
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={onCreatePage}>
-                <FilePlus2 /> Nova página
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={onToggleFavorite}>
-                <Star className={cn(notebook.is_favorite && 'fill-warning text-warning')} />
-                {notebook.is_favorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={onEdit}>
-                <Pencil /> Personalizar
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={onShare}>
-                <Share2 /> Partilhar
+              {isLocked ? (
+                <DropdownMenuItem onClick={onRequestUnlock}>
+                  <LockOpen /> Desbloquear caderno
+                </DropdownMenuItem>
+              ) : (
+                <>
+                  <DropdownMenuItem render={<Link href={`/notebooks/${notebook.id}`} onClick={onNavigate} />}>
+                    <ExternalLink /> Abrir caderno
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={onCreatePage}>
+                    <FilePlus2 /> Nova página
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={onToggleFavorite}>
+                    <Star className={cn(notebook.is_favorite && 'fill-warning text-warning')} />
+                    {notebook.is_favorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={onEdit}>
+                    <Pencil /> Personalizar
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={onShare}>
+                    <Share2 /> Partilhar
+                  </DropdownMenuItem>
+                </>
+              )}
+              {notebook.lock_enabled && !isLocked && (
+                <DropdownMenuItem onClick={onLockNow}>
+                  <Lock /> Voltar a trancar
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem onClick={onManageLock}>
+                <Lock /> {notebook.lock_enabled ? 'Gerir código PIN' : 'Trancar com PIN'}
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
@@ -298,7 +363,7 @@ function SidebarNotebookRow({
       </div>
 
       <AnimatePresence initial={false}>
-        {expanded && (
+        {expanded && !isLocked && (
           <motion.div
             key="pages-tree"
             initial={{ opacity: 0, height: 0 }}
@@ -372,6 +437,8 @@ export function Sidebar() {
   const mobileNavOpen = useUIStore((s) => s.mobileNavOpen);
   const setMobileNavOpen = useUIStore((s) => s.setMobileNavOpen);
   const setQuickCreateOpen = useUIStore((s) => s.setQuickCreateOpen);
+  const unlockedNotebookIds = useUIStore((s) => s.unlockedNotebookIds);
+  const lockNotebook = useUIStore((s) => s.lockNotebook);
 
   const notebooks = useWorkspaceStore((s) => s.data.notebooks);
   const allPages = useWorkspaceStore((s) => s.data.pages);
@@ -388,6 +455,8 @@ export function Sidebar() {
   const [expandedMap, setExpandedMap] = useState<Record<string, boolean>>({});
   const [shareTarget, setShareTarget] = useState<Notebook | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Notebook | null>(null);
+  const [lockTarget, setLockTarget] = useState<Notebook | null>(null);
+  const [unlockTarget, setUnlockTarget] = useState<Notebook | null>(null);
   const [editTarget, setEditTarget] = useState<Notebook | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editColor, setEditColor] = useState('#2DD4BF');
@@ -529,18 +598,23 @@ export function Sidebar() {
             ) : (
               <div className="space-y-0.5">
                 {quickNotebooks.map((nb) => {
-                  const nbPages = allPages.filter(
-                    (p) => p.notebook_id === nb.id && !p.parent_page_id
-                  );
+                  const locked = isNotebookLockedForSession(nb, unlockedNotebookIds);
+                  const nbPages = locked
+                    ? []
+                    : allPages.filter(
+                        (p) => p.notebook_id === nb.id && !p.parent_page_id
+                      );
                   return (
                     <SidebarNotebookRow
                       key={nb.id}
                       notebook={nb}
                       pages={nbPages}
+                      isLocked={locked}
                       active={pathname === `/notebooks/${nb.id}`}
                       currentPath={pathname}
-                      expanded={isNotebookExpanded(nb.id)}
+                      expanded={!locked && isNotebookExpanded(nb.id)}
                       onToggleExpand={() => toggleNotebookExpand(nb.id)}
+                      onRequestUnlock={() => setUnlockTarget(nb)}
                       onCreatePage={() => {
                         const created = createPage({
                           notebookId: nb.id,
@@ -552,6 +626,12 @@ export function Sidebar() {
                       onToggleFavorite={() =>
                         updateNotebook(nb.id, { is_favorite: !nb.is_favorite })
                       }
+                      onManageLock={() => setLockTarget(nb)}
+                      onLockNow={() => {
+                        lockNotebook(nb.id);
+                        setExpandedMap((prev) => ({ ...prev, [nb.id]: false }));
+                        toast.success(`"${nb.title}" trancado.`);
+                      }}
                       onEdit={() => openEditModal(nb)}
                       onShare={() => setShareTarget(nb)}
                       onArchive={() => handleArchiveNotebook(nb)}
@@ -729,6 +809,28 @@ export function Sidebar() {
           notebook={shareTarget}
           open
           onOpenChange={(open) => !open && setShareTarget(null)}
+        />
+      )}
+
+      {/* Set / Manage Notebook PIN Lock Dialog */}
+      {lockTarget && (
+        <SetNotebookLockDialog
+          notebook={lockTarget}
+          open
+          onOpenChange={(open) => !open && setLockTarget(null)}
+        />
+      )}
+
+      {/* Unlock Notebook Dialog (from Sidebar click) */}
+      {unlockTarget && (
+        <UnlockNotebookDialog
+          notebook={unlockTarget}
+          open
+          onOpenChange={(open) => !open && setUnlockTarget(null)}
+          onUnlocked={() => {
+            if (mobileNavOpen) setMobileNavOpen(false);
+            router.push(`/notebooks/${unlockTarget.id}`);
+          }}
         />
       )}
 

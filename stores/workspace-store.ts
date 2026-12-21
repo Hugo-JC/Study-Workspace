@@ -22,6 +22,7 @@ import type {
   LearningStatus,
   Notebook,
   Page,
+  PageSnapshot,
   QuickNote,
   QuickNoteColor,
   Quiz,
@@ -68,6 +69,12 @@ interface WorkspaceStoreState {
   hydrated: boolean;
   activeTimer: ActiveTimerState | null;
   hydrate: () => void;
+  replaceSnapshot: (snapshot: WorkspaceSnapshot) => void;
+  importBackupJson: (
+    rawJson: string
+  ) =>
+    | { ok: true; counts: { notebooks: number; pages: number; notes: number } }
+    | { ok: false; error: string };
   setLastVisitedPage: (pageId: string) => void;
 
   // Notebooks & Folders
@@ -83,9 +90,22 @@ interface WorkspaceStoreState {
     patch: Partial<
       Pick<
         Notebook,
-        'title' | 'description' | 'color' | 'icon' | 'cover' | 'is_favorite' | 'archived_at'
+        | 'title'
+        | 'description'
+        | 'color'
+        | 'icon'
+        | 'cover'
+        | 'is_favorite'
+        | 'archived_at'
+        | 'lock_enabled'
+        | 'lock_hash'
+        | 'lock_salt'
       >
     >
+  ) => void;
+  setNotebookLock: (
+    id: string,
+    lock: { lock_enabled: boolean; lock_hash?: string | null; lock_salt?: string | null }
   ) => void;
   deleteNotebook: (id: string) => void;
   createFolder: (input: { notebookId: string; name: string; parentFolderId?: string | null }) => Folder;
@@ -108,6 +128,7 @@ interface WorkspaceStoreState {
     content_json?: TipTapNode;
     expectedVersion?: number;
   }) => { ok: true; page: Page } | { ok: false; conflict: boolean };
+  restorePageSnapshot: (pageId: string, snapshotId: string) => Page | null;
   updatePageMeta: (
     pageId: string,
     patch: Partial<
@@ -134,6 +155,7 @@ interface WorkspaceStoreState {
     initialText?: string;
     initialJson?: TipTapNode;
     tags?: string[];
+    linked_page_id?: string | null;
   }) => QuickNote;
   saveQuickNote: (input: {
     noteId: string;
@@ -350,6 +372,60 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
     set({ data: empty, hydrated: true });
   },
 
+  replaceSnapshot: (snapshot) => {
+    const normalized = normalizeSnapshot(snapshot);
+    persistSnapshot(normalized);
+    set({ data: normalized, hydrated: true, activeTimer: null });
+  },
+
+  importBackupJson: (rawJson) => {
+    try {
+      const parsed = JSON.parse(rawJson) as Partial<WorkspaceSnapshot>;
+      if (
+        !parsed ||
+        typeof parsed !== 'object' ||
+        !parsed.workspace ||
+        !Array.isArray(parsed.notebooks) ||
+        !Array.isArray(parsed.pages)
+      ) {
+        return {
+          ok: false,
+          error: 'O ficheiro não parece ser um backup válido do Study Workspace.',
+        };
+      }
+      const normalized = normalizeSnapshot({
+        ...createEmptyWorkspace(),
+        ...parsed,
+        quickNotes: Array.isArray(parsed.quickNotes) ? parsed.quickNotes : [],
+        folders: Array.isArray(parsed.folders) ? parsed.folders : [],
+        sources: Array.isArray(parsed.sources) ? parsed.sources : [],
+        chunks: Array.isArray(parsed.chunks) ? parsed.chunks : [],
+        threads: Array.isArray(parsed.threads) ? parsed.threads : [],
+        messages: Array.isArray(parsed.messages) ? parsed.messages : [],
+        decks: Array.isArray(parsed.decks) ? parsed.decks : [],
+        flashcards: Array.isArray(parsed.flashcards) ? parsed.flashcards : [],
+        reviewLogs: Array.isArray(parsed.reviewLogs) ? parsed.reviewLogs : [],
+        quizzes: Array.isArray(parsed.quizzes) ? parsed.quizzes : [],
+        quizQuestions: Array.isArray(parsed.quizQuestions) ? parsed.quizQuestions : [],
+        quizAttempts: Array.isArray(parsed.quizAttempts) ? parsed.quizAttempts : [],
+        studySessions: Array.isArray(parsed.studySessions) ? parsed.studySessions : [],
+        activityEvents: Array.isArray(parsed.activityEvents) ? parsed.activityEvents : [],
+      } as WorkspaceSnapshot);
+      persistSnapshot(normalized);
+      set({ data: normalized, hydrated: true, activeTimer: null });
+      return {
+        ok: true,
+        counts: {
+          notebooks: normalized.notebooks.length,
+          pages: normalized.pages.length,
+          notes: normalized.quickNotes.length,
+        },
+      };
+    } catch {
+      return { ok: false, error: 'Não foi possível ler o ficheiro JSON.' };
+    }
+  },
+
   setLastVisitedPage: (pageId) => {
     if (!get().hydrated) {
       get().hydrate();
@@ -402,6 +478,14 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
       const next = { ...state.data, notebooks };
       persistSnapshot(next);
       return { data: next };
+    });
+  },
+
+  setNotebookLock: (id, lock) => {
+    get().updateNotebook(id, {
+      lock_enabled: lock.lock_enabled,
+      lock_hash: lock.lock_enabled ? (lock.lock_hash ?? null) : null,
+      lock_salt: lock.lock_enabled ? (lock.lock_salt ?? null) : null,
     });
   },
 
@@ -551,6 +635,32 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
     const nextTitle = title !== undefined ? title.trim() || 'Sem título' : existing.title;
     const nextText = tiptapJsonToPlainText(nextJson);
 
+    // Keep lightweight version snapshots (max 15) when content changes meaningfully
+    const existingHistory = Array.isArray(existing.history) ? existing.history : [];
+    const lastSnap = existingHistory[0];
+    const textDelta = Math.abs(nextText.length - existing.content_text.length);
+    const timeSinceLastSnap = lastSnap
+      ? Date.now() - new Date(lastSnap.saved_at).getTime()
+      : Number.POSITIVE_INFINITY;
+    const shouldSnapshot =
+      existing.content_text.trim().length > 0 &&
+      (nextText !== existing.content_text || nextTitle !== existing.title) &&
+      (textDelta >= 30 || timeSinceLastSnap >= 2 * 60 * 1000);
+
+    const nextHistory: PageSnapshot[] = shouldSnapshot
+      ? [
+          {
+            id: `snap-${crypto.randomUUID()}`,
+            title: existing.title,
+            content_json: existing.content_json,
+            content_text: existing.content_text,
+            saved_at: existing.updated_at || now,
+            word_count: existing.content_text.trim().split(/\s+/).filter(Boolean).length,
+          },
+          ...existingHistory,
+        ].slice(0, 15)
+      : existingHistory;
+
     const updated: Page = {
       ...existing,
       title: nextTitle,
@@ -558,6 +668,7 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
       content_text: nextText,
       version: existing.version + 1,
       updated_at: now,
+      history: nextHistory,
     };
 
     const refreshedChunks = buildKnowledgeChunks({
@@ -603,6 +714,20 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
     persistSnapshot(next);
     set({ data: next });
     return { ok: true, page: updated };
+  },
+
+  restorePageSnapshot: (pageId, snapshotId) => {
+    const state = get();
+    const existing = state.data.pages.find((p) => p.id === pageId);
+    if (!existing) return null;
+    const snap = (existing.history ?? []).find((h) => h.id === snapshotId);
+    if (!snap) return null;
+    const result = get().savePageContent({
+      pageId,
+      title: snap.title,
+      content_json: snap.content_json,
+    });
+    return result.ok ? result.page : null;
   },
 
   updatePageMeta: (pageId, patch) => {
@@ -673,6 +798,7 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
     initialText = '',
     initialJson,
     tags = [],
+    linked_page_id = null,
   }) => {
     const now = new Date().toISOString();
     const state = get();
@@ -696,6 +822,7 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
       color,
       pinned,
       tags,
+      linked_page_id,
       created_at: now,
       updated_at: now,
     };

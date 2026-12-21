@@ -2,7 +2,7 @@
 
 import { memo } from 'react';
 import Link from 'next/link';
-import { Archive, ArchiveRestore, ExternalLink, FileText, Library, MoreHorizontal, Pencil, Share2, Star, Trash2 } from 'lucide-react';
+import { Archive, ArchiveRestore, ExternalLink, FileText, Library, Lock, LockOpen, MoreHorizontal, Pencil, Share2, Star, Trash2 } from 'lucide-react';
 import { NotebookIconBadge } from '@/components/shared/MascotLogo';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -17,6 +17,8 @@ export interface NotebookCardActions {
   onToggleFavorite: (notebook: Notebook) => void;
   onToggleArchive: (notebook: Notebook) => void;
   onShare: (notebook: Notebook) => void;
+  onManageLock?: (notebook: Notebook) => void;
+  onLockNow?: (notebook: Notebook) => void;
   onDelete: (notebook: Notebook) => void;
 }
 
@@ -25,9 +27,10 @@ interface Props extends NotebookCardActions {
   pageCount: number;
   sourceCount: number;
   recentPages: { id: string; title: string; icon?: string | null }[];
+  isLocked?: boolean;
 }
 
-function NotebookMenu({ notebook, onEdit, onToggleFavorite, onToggleArchive, onShare, onDelete, className }: Omit<Props, 'pageCount' | 'sourceCount' | 'recentPages'> & { className?: string }) {
+function NotebookMenu({ notebook, isLocked, onEdit, onToggleFavorite, onToggleArchive, onShare, onManageLock, onLockNow, onDelete, className }: Omit<Props, 'pageCount' | 'sourceCount' | 'recentPages'> & { className?: string }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon-xs" aria-label={`Mais opções para ${notebook.title}`} className={className} />}>
@@ -35,10 +38,20 @@ function NotebookMenu({ notebook, onEdit, onToggleFavorite, onToggleArchive, onS
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">
         <DropdownMenuGroup>
-          <DropdownMenuItem render={<Link href={`/notebooks/${notebook.id}`} />}><ExternalLink /> Abrir</DropdownMenuItem>
-          <DropdownMenuItem onClick={() => onEdit(notebook)}><Pencil /> Personalizar</DropdownMenuItem>
-          <DropdownMenuItem onClick={() => onToggleFavorite(notebook)}><Star /> {notebook.is_favorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}</DropdownMenuItem>
-          <DropdownMenuItem onClick={() => onShare(notebook)}><Share2 /> Partilhar</DropdownMenuItem>
+          <DropdownMenuItem render={<Link href={`/notebooks/${notebook.id}`} />}><ExternalLink /> {isLocked ? 'Desbloquear' : 'Abrir'}</DropdownMenuItem>
+          {!isLocked && (
+            <>
+              <DropdownMenuItem onClick={() => onEdit(notebook)}><Pencil /> Personalizar</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onToggleFavorite(notebook)}><Star /> {notebook.is_favorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onShare(notebook)}><Share2 /> Partilhar</DropdownMenuItem>
+            </>
+          )}
+          {notebook.lock_enabled && !isLocked && onLockNow && (
+            <DropdownMenuItem onClick={() => onLockNow(notebook)}><Lock /> Voltar a trancar</DropdownMenuItem>
+          )}
+          {onManageLock && (
+            <DropdownMenuItem onClick={() => onManageLock(notebook)}><Lock /> {notebook.lock_enabled ? 'Gerir código PIN' : 'Trancar com PIN'}</DropdownMenuItem>
+          )}
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
@@ -51,7 +64,7 @@ function NotebookMenu({ notebook, onEdit, onToggleFavorite, onToggleArchive, onS
 }
 
 export const NotebookCard = memo(function NotebookCard(props: Props) {
-  const { notebook, pageCount, sourceCount, recentPages, onToggleFavorite, onShare } = props;
+  const { notebook, pageCount, sourceCount, recentPages, isLocked, onToggleFavorite, onShare } = props;
   const cover = getCoverGradient(notebook.cover) || `linear-gradient(135deg, ${notebook.color || '#2DD4BF'}40 0%, ${notebook.color || '#2DD4BF'}10 100%)`;
 
   return (
@@ -64,12 +77,14 @@ export const NotebookCard = memo(function NotebookCard(props: Props) {
           style={{ background: cover }}
         />
         <div className="pointer-events-auto absolute right-2 top-2 z-10 flex items-center gap-0.5 rounded-lg bg-surface/90 p-0.5 shadow-sm backdrop-blur-sm">
-          <Tooltip>
-            <TooltipTrigger render={<Button type="button" variant="ghost" size="icon-xs" aria-label={`Partilhar ${notebook.title}`} onClick={() => onShare(notebook)} />}>
-              <Share2 />
-            </TooltipTrigger>
-            <TooltipContent>Partilhar</TooltipContent>
-          </Tooltip>
+          {!isLocked && (
+            <Tooltip>
+              <TooltipTrigger render={<Button type="button" variant="ghost" size="icon-xs" aria-label={`Partilhar ${notebook.title}`} onClick={() => onShare(notebook)} />}>
+                <Share2 />
+              </TooltipTrigger>
+              <TooltipContent>Partilhar</TooltipContent>
+            </Tooltip>
+          )}
           <NotebookMenu {...props} />
         </div>
       </div>
@@ -89,12 +104,19 @@ export const NotebookCard = memo(function NotebookCard(props: Props) {
             <Star className={cn('size-4 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]', notebook.is_favorite && 'scale-110 fill-warning')} />
           </button>
         </div>
-        <h2 className="truncate font-heading text-[15px] font-semibold text-foreground">{notebook.title}</h2>
+        <h2 className="flex items-center gap-1.5 truncate font-heading text-[15px] font-semibold text-foreground">
+          {notebook.lock_enabled && (
+            isLocked
+              ? <Lock className="size-3.5 shrink-0 text-accent-teal" aria-label="Trancado com PIN" />
+              : <LockOpen className="size-3.5 shrink-0 text-accent-teal/80" aria-label="Desbloqueado nesta sessão" />
+          )}
+          <span className="truncate">{notebook.title}</span>
+        </h2>
         <p className={cn('mt-1 line-clamp-2 min-h-[2.5em] text-xs leading-relaxed', notebook.description ? 'text-muted-foreground' : 'italic text-muted-foreground/60')}>
-          {notebook.description || 'Sem descrição'}
+          {isLocked ? 'Protegido por PIN — introduz o código para ver as páginas.' : (notebook.description || 'Sem descrição')}
         </p>
 
-        {recentPages.length > 0 && (
+        {!isLocked && recentPages.length > 0 && (
           <ul className="pointer-events-auto relative z-10 mt-3 flex flex-col gap-0.5">
             {recentPages.map((page) => (
               <li key={page.id}>
@@ -109,8 +131,8 @@ export const NotebookCard = memo(function NotebookCard(props: Props) {
 
         <div className="mt-auto flex items-center justify-between gap-2 pt-3 text-[11px] text-muted-foreground">
           <span className="flex items-center gap-3 tabular-nums">
-            <span className="flex items-center gap-1"><FileText className="size-3" />{pageCount}</span>
-            <span className="flex items-center gap-1"><Library className="size-3" />{sourceCount}</span>
+            <span className="flex items-center gap-1"><FileText className="size-3" />{isLocked ? '••' : pageCount}</span>
+            <span className="flex items-center gap-1"><Library className="size-3" />{isLocked ? '••' : sourceCount}</span>
           </span>
           <span className="tabular-nums">{timeAgo(notebook.updated_at)}</span>
         </div>
@@ -120,25 +142,36 @@ export const NotebookCard = memo(function NotebookCard(props: Props) {
 });
 
 export const NotebookRow = memo(function NotebookRow(props: Props) {
-  const { notebook, pageCount, sourceCount, onToggleFavorite, onShare } = props;
+  const { notebook, pageCount, sourceCount, isLocked, onToggleFavorite, onShare } = props;
   return (
     <div className="group relative flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-surface-hover/50">
       <Link href={`/notebooks/${notebook.id}`} className="absolute inset-0" aria-label={`Abrir ${notebook.title}`} />
       <NotebookIconBadge icon={notebook.icon} color={notebook.color} size="sm" />
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-1.5 truncate text-sm font-medium text-foreground">
+          {notebook.lock_enabled && (
+            isLocked
+              ? <Lock className="size-3.5 shrink-0 text-accent-teal" aria-label="Trancado com PIN" />
+              : <LockOpen className="size-3.5 shrink-0 text-accent-teal/80" aria-label="Desbloqueado" />
+          )}
           <span className="truncate">{notebook.title}</span>
           {notebook.is_favorite && <Star className="size-3 shrink-0 fill-warning text-warning" aria-label="Favorito" />}
         </p>
-        {notebook.description && <p className="truncate text-xs text-muted-foreground">{notebook.description}</p>}
+        {isLocked ? (
+          <p className="truncate text-xs text-muted-foreground">Protegido por PIN</p>
+        ) : (
+          notebook.description && <p className="truncate text-xs text-muted-foreground">{notebook.description}</p>
+        )}
       </div>
-      <span className="hidden shrink-0 text-xs tabular-nums text-muted-foreground md:inline">{pageCount} pág. · {sourceCount} fontes</span>
+      <span className="hidden shrink-0 text-xs tabular-nums text-muted-foreground md:inline">{isLocked ? '••' : `${pageCount} pág. · ${sourceCount} fontes`}</span>
       <span className="hidden w-24 shrink-0 text-right text-xs tabular-nums text-muted-foreground sm:inline">{timeAgo(notebook.updated_at)}</span>
       <div className="relative z-10 flex shrink-0 items-center gap-0.5">
         <Button type="button" variant="ghost" size="icon-xs" aria-label={notebook.is_favorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos'} onClick={() => onToggleFavorite(notebook)}>
           <Star className={cn(notebook.is_favorite && 'fill-warning text-warning')} />
         </Button>
-        <Button type="button" variant="ghost" size="icon-xs" aria-label={`Partilhar ${notebook.title}`} onClick={() => onShare(notebook)}><Share2 /></Button>
+        {!isLocked && (
+          <Button type="button" variant="ghost" size="icon-xs" aria-label={`Partilhar ${notebook.title}`} onClick={() => onShare(notebook)}><Share2 /></Button>
+        )}
         <NotebookMenu {...props} />
       </div>
     </div>

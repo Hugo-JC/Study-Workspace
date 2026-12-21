@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   Menu,
+  Mic,
   Moon,
   Plus,
   Search,
@@ -25,6 +26,8 @@ export function Topbar() {
   const setQuickCreateOpen = useUIStore((s) => s.setQuickCreateOpen);
   const aiDrawerOpen = useUIStore((s) => s.aiDrawerOpen);
   const toggleAiDrawer = useUIStore((s) => s.toggleAiDrawer);
+  const voiceDictationOpen = useUIStore((s) => s.voiceDictationOpen);
+  const toggleVoiceDictation = useUIStore((s) => s.toggleVoiceDictation);
 
   const data = useWorkspaceStore((s) => s.data);
   const { data: shared } = useSharedProjects();
@@ -160,6 +163,19 @@ export function Topbar() {
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           <span>Criar</span>
+        </Button>
+
+        <Button
+          type="button"
+          variant={voiceDictationOpen ? 'teal' : 'ghost'}
+          size="icon"
+          onClick={toggleVoiceDictation}
+          aria-pressed={voiceDictationOpen}
+          aria-label="Ditado por voz (Ctrl+U)"
+          title="Ditar texto por voz (Ctrl+U)"
+          className="h-10 w-10 sm:h-9 sm:w-9"
+        >
+          <Mic className="h-4 w-4" aria-hidden="true" />
         </Button>
 
         <Button

@@ -6,6 +6,10 @@ import { useRouter } from 'next/navigation';
 import { Archive, BookOpen, LayoutGrid, List as ListIcon, Plus, Search, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { NotebookCard, NotebookRow, type NotebookCardActions } from '@/components/notebooks/NotebookCard';
+import {
+  isNotebookLockedForSession,
+  SetNotebookLockDialog,
+} from '@/components/notebooks/NotebookLockDialogs';
 import { SharedWithYou } from '@/components/notebooks/SharedWithYou';
 import { ShareNotebookDialog } from '@/components/projects/ShareNotebook';
 import { NotebookIconBadge } from '@/components/shared/MascotLogo';
@@ -31,6 +35,7 @@ import {
 } from '@/lib/customization/presets';
 import { useLocalPreference } from '@/hooks/use-local-preference';
 import { cn } from '@/lib/utils';
+import { useUIStore } from '@/stores/ui-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 import type { Notebook } from '@/types/workspace';
 
@@ -44,6 +49,8 @@ export default function NotebooksPage() {
   const createNotebook = useWorkspaceStore((s) => s.createNotebook);
   const updateNotebook = useWorkspaceStore((s) => s.updateNotebook);
   const deleteNotebook = useWorkspaceStore((s) => s.deleteNotebook);
+  const unlockedNotebookIds = useUIStore((s) => s.unlockedNotebookIds);
+  const lockNotebook = useUIStore((s) => s.lockNotebook);
 
   const [search, setSearch] = useState('');
   const [showArchived, setShowArchived] = useState(false);
@@ -51,6 +58,7 @@ export default function NotebooksPage() {
   const [sort, changeSort] = useLocalPreference<NotebookSort>('study-workspace:notebooks-sort', 'recent', SORTS);
   const [shareTarget, setShareTarget] = useState<Notebook | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Notebook | null>(null);
+  const [lockTarget, setLockTarget] = useState<Notebook | null>(null);
 
 
   // One pass over pages/sources instead of filtering per card.
@@ -126,10 +134,15 @@ export default function NotebooksPage() {
       toast.success(archiving ? 'Caderno arquivado' : 'Caderno restaurado', archiving ? { action: { label: 'Anular', onClick: () => updateNotebook(nb.id, { archived_at: null }) } } : undefined);
     },
     onShare: (nb) => setShareTarget(nb),
+    onManageLock: (nb) => setLockTarget(nb),
+    onLockNow: (nb) => {
+      lockNotebook(nb.id);
+      toast.success(`"${nb.title}" trancado.`);
+    },
     onDelete: (nb) => setDeleteTarget(nb),
     // openEditModal only calls stable state setters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [updateNotebook]);
+  }), [updateNotebook, lockNotebook]);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -228,17 +241,18 @@ export default function NotebooksPage() {
         </div>
       ) : viewMode === 'grid' ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((nb) => <NotebookCard key={nb.id} notebook={nb} {...stats(nb.id)} {...cardActions} />)}
+          {filtered.map((nb) => <NotebookCard key={nb.id} notebook={nb} isLocked={isNotebookLockedForSession(nb, unlockedNotebookIds)} {...stats(nb.id)} {...cardActions} />)}
         </div>
       ) : (
         <div className="surface-card divide-y divide-border/50 overflow-hidden rounded-2xl">
-          {filtered.map((nb) => <NotebookRow key={nb.id} notebook={nb} {...stats(nb.id)} {...cardActions} />)}
+          {filtered.map((nb) => <NotebookRow key={nb.id} notebook={nb} isLocked={isNotebookLockedForSession(nb, unlockedNotebookIds)} {...stats(nb.id)} {...cardActions} />)}
         </div>
       )}
 
       {!showArchived && <SharedWithYou />}
 
       {shareTarget && <ShareNotebookDialog notebook={shareTarget} open={Boolean(shareTarget)} onOpenChange={(open) => !open && setShareTarget(null)} />}
+      {lockTarget && <SetNotebookLockDialog notebook={lockTarget} open onOpenChange={(open) => !open && setLockTarget(null)} />}
 
       <AlertDialog open={Boolean(deleteTarget)} onOpenChange={(open) => !open && setDeleteTarget(null)}>
         <AlertDialogContent>

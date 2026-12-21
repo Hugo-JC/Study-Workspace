@@ -3,66 +3,60 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { BookOpen } from 'lucide-react';
+import { ArrowRight, KeyRound, Loader2, User } from 'lucide-react';
+import { useSWRConfig } from 'swr';
+import { toast } from 'sonner';
+import { MascotLogo } from '@/components/shared/MascotLogo';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { createClient } from '@/lib/supabase/client';
-import { isSupabaseConfigured } from '@/lib/supabase/config';
+import { accountKey, vaultAuthRequest } from '@/hooks/use-account';
 import { useUIStore } from '@/stores/ui-store';
+import { useWorkspaceStore } from '@/stores/workspace-store';
 
 export default function RegisterPage() {
   const router = useRouter();
+  const { mutate } = useSWRConfig();
   const enterGuestMode = useUIStore((s) => s.enterGuestMode);
-  const supabaseAvailable = isSupabaseConfigured();
+  const currentData = useWorkspaceStore((s) => s.data);
+
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    setMessage('');
-    if (!supabaseAvailable) {
-      router.push('/home');
-      return;
-    }
-    const client = createClient();
-    if (!client) return;
     setLoading(true);
-    const { error: signUpErr } = await client.auth.signUp({
-      email,
+    const result = await vaultAuthRequest({
+      action: 'register',
+      name: name.trim(),
       password,
-      options: {
-        emailRedirectTo: process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL ?? `${window.location.origin}/auth/callback`,
-        data: { display_name: name.trim() || 'Estudante' },
-      },
+      workspace: currentData,
     });
     setLoading(false);
-    if (signUpErr) {
-      setError(signUpErr.status === 429 ? 'Demasiadas tentativas. Tenta novamente mais tarde.' : signUpErr.code === 'weak_password' ? 'Escolhe uma palavra-passe mais forte.' : 'Não foi possível criar a conta. Verifica os dados e tenta novamente.');
+    if (!result.ok) {
+      setError(result.error);
       return;
     }
-    setMessage('Conta criada. Verifica o teu email para confirmar o acesso.');
+    await mutate(accountKey, result.data, { revalidate: false });
+    toast.success(`Perfil "${result.data.user?.name || name.trim()}" criado!`);
+    router.push('/home');
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="surface-card w-full max-w-sm rounded-2xl p-7 space-y-6">
-        <div className="space-y-1.5">
+    <div className="flex min-h-dvh items-center justify-center bg-background px-4 py-10">
+      <div className="surface-card w-full max-w-sm rounded-3xl p-7 space-y-6">
+        <div className="space-y-2">
           <div className="flex items-center gap-2.5 font-heading text-sm font-semibold text-foreground">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent-teal/15 text-accent-teal">
-              <BookOpen className="h-4 w-4" aria-hidden="true" />
-            </span>
+            <MascotLogo size={26} mood="happy" />
             <span>Study Workspace</span>
           </div>
           <h1 className="pt-1 font-heading text-2xl font-bold tracking-tight text-foreground">
-            Criar conta pessoal
+            Criar perfil local
           </h1>
-          <p className="text-xs text-muted-foreground">
-            O teu workspace é privado por padrão.
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Basta um nome e palavra-passe. Sem email, sem Supabase e acessível até em modo anónimo.
           </p>
         </div>
 
@@ -70,50 +64,40 @@ export default function RegisterPage() {
           <div className="space-y-1.5">
             <label
               htmlFor="reg-name"
-              className="block text-xs font-medium text-muted-foreground"
+              className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"
             >
-              Nome
+              <User className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Nome</span>
             </label>
             <Input
               id="reg-name"
               type="text"
+              autoComplete="username"
               required
+              minLength={2}
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => { setName(e.target.value); setError(''); }}
               placeholder="Ex.: Ana Silva"
             />
           </div>
 
           <div className="space-y-1.5">
             <label
-              htmlFor="reg-email"
-              className="block text-xs font-medium text-muted-foreground"
-            >
-              Email
-            </label>
-            <Input
-              id="reg-email"
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label
               htmlFor="reg-password"
-              className="block text-xs font-medium text-muted-foreground"
+              className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"
             >
-              Palavra-passe
+              <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Palavra-passe</span>
             </label>
             <Input
               id="reg-password"
               type="password"
-              minLength={6}
+              autoComplete="new-password"
+              minLength={4}
               required
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => { setPassword(e.target.value); setError(''); }}
+              placeholder="Mínimo 4 caracteres"
             />
           </div>
 
@@ -122,12 +106,13 @@ export default function RegisterPage() {
               {error}
             </p>
           )}
-          {message && (
-            <p className="text-xs font-medium text-success">{message}</p>
-          )}
 
-          <Button type="submit" disabled={loading} className="w-full">
-            {loading ? 'A criar...' : 'Criar conta'}
+          <Button type="submit" disabled={loading} className="w-full justify-between px-4">
+            <span className="inline-flex items-center gap-2">
+              {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+              <span>{loading ? 'A criar...' : 'Criar perfil'}</span>
+            </span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Button>
 
           <Button
@@ -144,12 +129,12 @@ export default function RegisterPage() {
         </form>
 
         <p className="text-center text-xs text-muted-foreground">
-          Já tens conta?{' '}
+          Já tens perfil?{' '}
           <Link
             href="/login"
             className="font-medium text-accent-teal hover:underline"
           >
-            Iniciar sessão
+            Entrar
           </Link>
         </p>
       </div>

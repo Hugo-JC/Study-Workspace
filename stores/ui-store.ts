@@ -16,6 +16,11 @@ interface UIState {
   quickCreateTab: QuickCreateTab;
   guestMode: boolean;
   guestHydrated: boolean;
+  /** Session-only unlocked notebook IDs (relocked automatically on refresh or manual lock) */
+  unlockedNotebookIds: string[];
+  /** Speech-to-text dictation HUD state (Ctrl+U / Cmd+U) */
+  voiceDictationOpen: boolean;
+  voiceDictationAutoStart: boolean;
   activeContextMode: ContextMode;
   activeNotebookId: string | null;
   activePageId: string | null;
@@ -30,6 +35,11 @@ interface UIState {
   hydrateGuestMode: () => void;
   enterGuestMode: () => void;
   exitGuestMode: () => void;
+  unlockNotebook: (notebookId: string) => void;
+  lockNotebook: (notebookId: string) => void;
+  lockAllNotebooks: () => void;
+  setVoiceDictationOpen: (open: boolean, autoStart?: boolean) => void;
+  toggleVoiceDictation: () => void;
   setActiveContext: (payload: {
     mode?: ContextMode;
     notebookId?: string | null;
@@ -48,6 +58,9 @@ export const useUIStore = create<UIState>((set, get) => ({
   quickCreateTab: 'notebook',
   guestMode: false,
   guestHydrated: false,
+  unlockedNotebookIds: [],
+  voiceDictationOpen: false,
+  voiceDictationAutoStart: false,
   activeContextMode: 'general',
   activeNotebookId: null,
   activePageId: null,
@@ -93,8 +106,29 @@ export const useUIStore = create<UIState>((set, get) => ({
         // Ignore storage error
       }
     }
-    set({ guestMode: false, guestHydrated: true });
+    set({ guestMode: false, guestHydrated: true, unlockedNotebookIds: [] });
   },
+  unlockNotebook: (notebookId) =>
+    set((state) =>
+      state.unlockedNotebookIds.includes(notebookId)
+        ? state
+        : { unlockedNotebookIds: [...state.unlockedNotebookIds, notebookId] }
+    ),
+  lockNotebook: (notebookId) =>
+    set((state) => ({
+      unlockedNotebookIds: state.unlockedNotebookIds.filter((id) => id !== notebookId),
+    })),
+  lockAllNotebooks: () => set({ unlockedNotebookIds: [] }),
+  setVoiceDictationOpen: (open, autoStart = false) =>
+    set({ voiceDictationOpen: open, voiceDictationAutoStart: open ? autoStart : false }),
+  toggleVoiceDictation: () =>
+    set((state) => {
+      const nextOpen = !state.voiceDictationOpen;
+      return {
+        voiceDictationOpen: nextOpen,
+        voiceDictationAutoStart: nextOpen,
+      };
+    }),
   setActiveContext: (payload) =>
     set((state) => ({
       activeContextMode: payload.mode ?? state.activeContextMode,
